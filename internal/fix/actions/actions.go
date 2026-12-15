@@ -8,6 +8,7 @@ import (
 
 	"github.com/wslkit/wslkit/internal/env"
 	"github.com/wslkit/wslkit/internal/fix"
+	"github.com/wslkit/wslkit/internal/wslver"
 )
 
 func All() []fix.Fix { return []fix.Fix{Update{}, Shutdown{}, WslConfig{}, Defender{}, Zone{}} }
@@ -36,9 +37,11 @@ func (u Update) Plan(e *env.Env, o fix.Options) (fix.Plan, error) {
 		cur = e.Runtime.Version.Value
 	}
 	args := []string{"wsl.exe", "--update"}
+	pre := false
 	for _, a := range o.Args {
 		if a == "--pre-release" {
 			args = append(args, "--pre-release")
+			pre = true
 		}
 	}
 	p.Steps = []fix.Step{
@@ -48,8 +51,23 @@ func (u Update) Plan(e *env.Env, o fix.Options) (fix.Plan, error) {
 		{Kind: "note", Description: fmt.Sprintf("Reinstall the previous runtime: download wsl.%s.x64.msi from https://github.com/microsoft/WSL/releases/tag/%s and run it", cur, trimTrailingZero(cur))},
 	}
 	p.Warnings = []string{"wsl --update shuts down running distributions."}
+	// From 3.1.0 the installed wsl.exe handles a GitHub rate limit itself
+	// (microsoft/WSL#42244, #42402): a plain interactive update falls back to
+	// Windows Update by relaunching itself elevated; --pre-release has no
+	// fallback and fails with WSL_E_GITHUB_RATE_LIMITED.
+	if v, err := wslver.Parse(cur); err == nil && v.AtLeast(rateLimitFallback) {
+		if pre {
+			p.Warnings = append(p.Warnings, "If GitHub rate-limits the update check, this fails with WSL_E_GITHUB_RATE_LIMITED (there is no fallback for --pre-release): try again later.")
+		} else {
+			p.Warnings = append(p.Warnings, "If GitHub rate-limits the update check, WSL falls back to Windows Update and relaunches itself elevated: a UAC prompt may appear.")
+		}
+	}
 	return p, nil
 }
+
+// rateLimitFallback is the first runtime whose wsl --update handles a GitHub
+// rate limit (falls back to Windows Update, or fails with WSL_E_GITHUB_RATE_LIMITED).
+var rateLimitFallback = wslver.MustParse("3.1.0")
 
 func trimTrailingZero(v string) string {
 	if strings.Count(v, ".") == 3 && strings.HasSuffix(v, ".0") {

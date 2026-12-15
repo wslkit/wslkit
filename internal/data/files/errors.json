@@ -1,7 +1,7 @@
 {
   "schema": "wslkit/errors/v1",
-  "updated": "2026-11-20",
-  "source_commit": "e7ef9a88",
+  "updated": "2026-12-15",
+  "source_commit": "abb47e97",
   "contexts": [
     {
       "name": "Wsl",
@@ -209,6 +209,7 @@
     "WSL_E_DISTRIBUTION_NAME_NEEDED",
     "WSL_E_INVALID_JSON",
     "WSL_E_VM_CRASHED",
+    "WSL_E_GITHUB_RATE_LIMITED",
     "WSL_E_NOT_A_LINUX_DISTRO",
     "WSLC_E_CONTAINER_DISABLED",
     "WSLC_E_REGISTRY_BLOCKED_BY_POLICY",
@@ -928,6 +929,11 @@
     },
     "WSL_E_DISTRO_NOT_STOPPED": {
       "desc": "The distribution must be stopped first (wsl --terminate \u003cname\u003e).",
+      "probes": []
+    },
+    "WSL_E_GITHUB_RATE_LIMITED": {
+      "desc": "wsl --update hit the GitHub API rate limit (WSL 3.1.0 and later). A plain interactive update falls back to Windows Update, elevated; with --pre-release there is no fallback: try again later, or update without --pre-release.",
+      "hresult": "0x80040333",
       "probes": []
     },
     "WSL_E_INSTALL_COMPONENT_FAILED": {
