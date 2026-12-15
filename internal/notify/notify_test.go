@@ -44,7 +44,9 @@ func start(t *testing.T) *harness {
 	t.Cleanup(func() {
 		cancel()
 		_ = bus.Close()
-		_ = <-h.done
+		if err := <-h.done; err != nil {
+			t.Errorf("Run after cancel: %v", err)
+		}
 	})
 	return h
 }
