@@ -67,3 +67,28 @@ func TestDistroScriptFindsANamespacedCgroup(t *testing.T) {
 		t.Error("the group rows must be gated on not being in a namespace")
 	}
 }
+
+// Captured with `wslkit top --raw` on WSL 3.1.0 (pre-release, 2026-12-11),
+// Ubuntu with systemd. 3.1.0 keeps 3.0's layout: the distribution is in its
+// own cgroup namespace and the script reads it as /wsl-user/distro-N, with no
+// group rows (#148).
+func TestWSL31KeepsTheNamespacedLayout(t *testing.T) {
+	b, err := os.ReadFile("testdata/wsl-3.1.0-systemd.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(b)
+	s, _, err := ParseSample("Ubuntu", out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Method != MethodCgroup || s.CgroupPath != "/wsl-user/distro-674" {
+		t.Errorf("method %q, path %q", s.Method, s.CgroupPath)
+	}
+	if s.MemoryBytes == 0 || s.AnonBytes == nil || s.PIDs == nil || s.Pressure == nil || s.ReadBytes == nil {
+		t.Errorf("a cgroup counter is missing: %+v", s)
+	}
+	if g := ParseGroups(out); len(g) != 0 {
+		t.Errorf("groups %+v", g)
+	}
+}
