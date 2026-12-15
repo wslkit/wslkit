@@ -160,7 +160,7 @@ func (a *App) proxyShow(args []string) int {
 
 	fmt.Fprintf(a.Stdout, "\nHow a distribution reaches the host\n")
 	fmt.Fprintf(a.Stdout, "  networkingMode  %s (%s)\n", mode, modeSource)
-	if d.NatGateway != "" {
+	if m := strings.ToLower(mode); d.NatGateway != "" && (m == "nat" || m == "") {
 		fmt.Fprintf(a.Stdout, "  NAT gateway     %s", d.NatGateway)
 		if d.NatNetwork != "" {
 			fmt.Fprintf(a.Stdout, "  in %s", d.NatNetwork)
