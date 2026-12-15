@@ -43,7 +43,7 @@ const unreadableHint = `give yourself access to each disk listed: icacls "<path>
 
 func (p Ownership) Run(e *env.Env) probe.Result {
 	b := p.base()
-	var lines, foreign, unreadable []string
+	var lines, foreign, unreadable, broad []string
 	seen := 0
 	for _, d := range e.DistroList() {
 		v := d.Vhd
@@ -63,6 +63,13 @@ func (p Ownership) Run(e *env.Env) probe.Result {
 		lines = append(lines, line)
 		if v.Value.Owner != "" && v.Value.Owner != env.OwnerCurrentUser {
 			foreign = append(foreign, d.Name)
+		}
+		if g := v.Value.BroadAccess; len(g) > 0 {
+			how := "its own access list"
+			if v.Value.DACLInherited {
+				how = "the permissions it inherits from its folder"
+			}
+			broad = append(broad, fmt.Sprintf("%s: %s let %s read or write it: %s", d.Name, how, strings.Join(g, ", "), v.Value.Path))
 		}
 	}
 	if seen == 0 {
@@ -88,6 +95,20 @@ func (p Ownership) Run(e *env.Env) probe.Result {
 		r.Detail = strings.Join(append(lines, why), "\n")
 		r.FixHint = unreadableHint
 		r.Refs = []string{"https://github.com/microsoft/WSL/pull/42048"}
+		return r
+	}
+
+	// A distribution's disk is its whole filesystem: home directory, keys,
+	// tokens. WSL 3.0.2 creates it readable only by you and Administrators
+	// (microsoft/WSL#41678); a disk that every account can read predates that,
+	// or was moved across volumes before 3.1.0 (microsoft/WSL#42487), or was
+	// copied into a shared folder.
+	if len(broad) > 0 {
+		r := b.Res(probe.Warn, 0.5, fmt.Sprintf("%d distro VHDX file(s) can be read by every account on this machine", len(broad)))
+		why := "A distribution's disk holds its whole filesystem, home directory and keys included. WSL 3.0.2 and later create it readable only by you and Administrators; before 3.1.0, wsl --manage --move to another drive left the destination folder's permissions on it (microsoft/WSL#42487)."
+		r.Detail = strings.Join(append(append(lines, broad...), why), "\n")
+		r.FixHint = `for each disk listed, from an elevated prompt: icacls "<path>" /inheritance:d   then   icacls "<path>" /remove:g *S-1-1-0 *S-1-5-11 *S-1-5-32-545`
+		r.Refs = []string{"https://github.com/microsoft/WSL/pull/42487", "https://github.com/microsoft/WSL/pull/41678"}
 		return r
 	}
 
