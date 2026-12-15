@@ -162,3 +162,34 @@ func contains(list []string, v string) bool {
 	}
 	return false
 }
+
+// #144: which loopback proxies WSL's autoProxy leaves out, by mode, localhost
+// forwarding and version (IsUnsupportedProxy in LxssHttpProxy.cpp, 3.1.0).
+func TestLoopbackProxyDropped(t *testing.T) {
+	cases := []struct {
+		proxy, mode string
+		fwd         bool
+		runtime     string
+		dropped     bool
+		why         string
+	}{
+		{"http://proxy.corp:8080", "nat", true, "3.1.0", false, ""},
+		{"http://127.0.0.1:3128", "mirrored", true, "3.0.5", false, ""},
+		{"http://127.0.0.1:3128", "nat", true, "3.1.0", true, "in nat mode"},
+		{"http://127.0.0.1:3128", "", true, "", true, "in nat mode"},
+		{"http://localhost:3128", "nat", true, "3.1.0", true, "in nat mode"},
+		{"http://127.0.0.1:3128", "consomme", true, "3.0.5", true, "in consomme mode"},
+		{"http://127.0.0.1:3128", "consomme", true, "", true, "in consomme mode"},
+		{"http://127.0.0.1:3128", "consomme", true, "3.1.0", false, ""},
+		{"127.0.0.1:3128", "Consomme", true, "3.1.0.0", false, ""},
+		{"http://127.0.0.1:3128", "consomme", false, "3.1.0", true, "localhostForwarding=false"},
+		{"http://localhost:3128", "consomme", true, "3.1.0", true, "written as 127.0.0.1"},
+		{"http://127.0.0.2:3128", "consomme", true, "3.1.0", true, "written as 127.0.0.1"},
+	}
+	for _, c := range cases {
+		dropped, why := LoopbackProxyDropped(c.proxy, c.mode, c.fwd, c.runtime)
+		if dropped != c.dropped || !strings.Contains(why, c.why) {
+			t.Errorf("%s mode=%q fwd=%v %s: got %v %q, want %v containing %q", c.proxy, c.mode, c.fwd, c.runtime, dropped, why, c.dropped, c.why)
+		}
+	}
+}

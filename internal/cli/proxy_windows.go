@@ -61,9 +61,10 @@ revert removes exactly what was written and leaves your own lines alone.
 WSL has its own proxy support, and it stops short in three places this reports
 on: it injects the variables per process and writes them to no file, so systemd
 units never see them; it passes a PAC script through unevaluated, so a machine
-whose proxy comes from a script has none inside the distribution; and in NAT
-mode it drops a proxy on the host's loopback rather than rewriting it to the
-gateway.
+whose proxy comes from a script has none inside the distribution; and outside
+mirrored mode it drops a proxy on the host's loopback rather than rewriting it
+to the gateway (from WSL 3.1.0, consomme with localhost forwarding passes one
+written as 127.0.0.1).
 `)
 }
 
@@ -138,7 +139,7 @@ func (a *App) proxyShow(args []string) int {
 				"pac_url":     settings.PacURL,
 				"source":      settings.Source,
 			},
-			"wsl_gaps": proxy.AutoProxyGaps(cfg, mode),
+			"wsl_gaps": proxy.AutoProxyGaps(cfg, mode, proxy.LocalhostForwarding(), proxy.InstalledVersion()),
 		}
 		if err != nil {
 			out["error"] = err.Error()
@@ -184,7 +185,7 @@ func (a *App) proxyShow(args []string) int {
 		fmt.Fprintf(a.Stdout, "  source       %s\n", settings.Source)
 	}
 
-	if gaps := proxy.AutoProxyGaps(cfg, mode); len(gaps) > 0 && !cfg.Empty() {
+	if gaps := proxy.AutoProxyGaps(cfg, mode, proxy.LocalhostForwarding(), proxy.InstalledVersion()); len(gaps) > 0 && !cfg.Empty() {
 		fmt.Fprintf(a.Stdout, "\nWhat WSL's own proxy support will not do here\n")
 		for _, g := range gaps {
 			fmt.Fprintf(a.Stdout, "  - %s\n", g)
