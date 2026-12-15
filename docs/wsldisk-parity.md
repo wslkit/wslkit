@@ -57,7 +57,7 @@ loads.
 | `scan.dirs` | empty | Extra `orphans` roots, semicolon-separated when set |
 | `compact.trim` | `true` | |
 | `compact.restart` | `false` | |
-| `wsl.unlock_timeout_seconds` | `90` | At most 3600 |
+| `wsl.unlock_timeout_seconds` | `120` | At most 3600 |
 
 One deliberate improvement on wsldisk: a flag actually given on the command line
 wins over the setting in either direction. wsldisk folded them one-way, so a

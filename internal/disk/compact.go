@@ -36,11 +36,15 @@ type CompactOptions struct {
 
 // DefaultUnlockTimeout is how long to wait for the disk.
 //
-// With nothing else running, the utility VM releases a disk about 66 seconds
-// after the last distribution stops, which tracks the 60-second idle timeout
-// plus its own shutdown. Ninety seconds leaves room without making a genuine
-// refusal feel like a hang.
-const DefaultUnlockTimeout = 90 * time.Second
+// With nothing else running, WSL lets go of a disk once the distribution's
+// instance and then the utility VM have idled out: instanceIdleTimeout
+// (default 15 s) plus vmIdleTimeout (default 60 s) plus a few seconds of
+// teardown. Measured on WSL 3.1.0 after a start that attached the disk and then
+// failed: 77.7 s and 77.8 s (wslkit#133); on 3.0.3 it was 60 to 75 s. A
+// hundred and twenty seconds leaves room above that without making a genuine
+// refusal feel like a hang. Longer idle timeouts in .wslconfig need a longer
+// --unlock-timeout.
+const DefaultUnlockTimeout = 120 * time.Second
 
 // MaxUnlockTimeout caps what a user can ask for, so a typo cannot wedge the
 // command for an hour without saying why.

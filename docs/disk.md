@@ -171,11 +171,13 @@ than becoming the terabyte it is nominally allowed to reach.
 The original is deleted last, and only after the distribution has been proved to
 start from its new location. If it does not start, everything is put back.
 
-Putting it back takes about a minute. A start that fails still attaches the
-disk, and WSL keeps hold of it for 60 to 75 seconds afterwards whether or not
-the distribution is stopped (measured on WSL 3.0.3), so the copy cannot be
-deleted, nor a renamed disk moved back, until then. `move` waits for it, up to
-90 seconds, and not at all while another distribution is running, as `compact`
+Putting it back takes over a minute. A start that fails still attaches the
+disk, and WSL keeps hold of it afterwards whether or not the distribution is
+stopped: 60 to 75 seconds on WSL 3.0.3, 78 seconds on 3.1.0, which is
+`instanceIdleTimeout` plus `vmIdleTimeout` plus a few seconds. The copy cannot
+be deleted, nor a renamed disk moved back, until then. `move` waits for it, up
+to 120 seconds (`--unlock-timeout`; raise it if you have raised either idle
+timeout), and not at all while another distribution is running, as `compact`
 does. If WSL still holds the disk after that, `move` either leaves the copy and
 says where it is, or, when the disk was renamed, leaves the registration
 pointing at the new location, because that is where the disk is.
@@ -406,6 +408,6 @@ wslkit disk config edit
 | `scan.dirs` | empty | extra `orphans` roots, semicolon-separated |
 | `compact.trim` | `true` | trim before compacting |
 | `compact.restart` | `false` | restart a distribution that was running |
-| `wsl.unlock_timeout_seconds` | `90` | how long to wait for the disk |
+| `wsl.unlock_timeout_seconds` | `120` | how long to wait for the disk |
 
 A flag given on the command line always beats the setting, in either direction.
