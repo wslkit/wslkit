@@ -101,10 +101,25 @@ var DefaultNoProxy = []string{"localhost", "127.0.0.1", "::1", "169.254.0.0/16"}
 // host is the gateway address WSL recorded in the registry. In mirrored mode
 // the two share an interface set and 127.0.0.1 in the distribution is the
 // host's loopback, which is the whole point of that mode.
-func HostAddress(mode, natGateway string) (addr string, why string, err error) {
+//
+// Consomme (and virtioproxy, its old name) is neither. The distribution sits
+// behind a user-mode NAT whose gateway (192.168.127.1) does not reach the
+// host's loopback, and the NAT gateway in the registry is a leftover from a
+// NAT session that no interface uses. With localhost forwarding on, WSL relays
+// the distribution's own 127.0.0.1 to the host's loopback, so that is the
+// address; with it off, nothing reaches a service bound to the host's
+// loopback, and addr is empty with why saying so. Measured on WSL 3.1.0
+// (#144): a listener on the host's 127.0.0.1 answered 127.0.0.1 and localhost
+// from the distribution, and neither 192.168.127.1 nor the registry's gateway.
+func HostAddress(mode, natGateway string, localhostForwarding bool) (addr string, why string, err error) {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "mirrored":
 		return "127.0.0.1", "mirrored networking: the distribution shares the host's loopback", nil
+	case "consomme", "virtioproxy":
+		if !localhostForwarding {
+			return "", "consomme networking with localhostForwarding=false: nothing in the distribution reaches the host's loopback; turn localhostForwarding back on", nil
+		}
+		return "127.0.0.1", "consomme networking: WSL relays the distribution's 127.0.0.1 to the host's loopback (localhostForwarding)", nil
 	case "none":
 		return "", "", fmt.Errorf("proxy: networkingMode=none, so the distribution has no way to reach anything")
 	default:
@@ -163,6 +178,9 @@ func LoopbackProxyDropped(proxyURL, mode string, localhostForwarding bool, runti
 	if mode == "" {
 		mode = "nat"
 	}
+	if mode == "virtioproxy" { // the old name, which WSL still accepts
+		mode = "consomme"
+	}
 	if mode == "mirrored" {
 		return false, ""
 	}
@@ -178,6 +196,17 @@ func LoopbackProxyDropped(proxyURL, mode string, localhostForwarding bool, runti
 		return false, ""
 	}
 	return true, "the proxy is on the host's loopback, which WSL drops in " + mode + " mode rather than rewriting, so autoProxy behaves as though no proxy were set"
+}
+
+// isLoopbackURL reports whether a proxy address points at the machine's own
+// loopback.
+func isLoopbackURL(proxyURL string) bool {
+	if proxyURL == "" {
+		return false
+	}
+	_, rest := splitScheme(proxyURL)
+	host, _ := splitHostPort(rest)
+	return isLoopback(host)
 }
 
 // isLoopback reports whether a host part refers to the machine it is read on.

@@ -35,6 +35,9 @@ type Discovery struct {
 	NatGateway string
 	// NatNetwork is the subnet it sits in, for the report.
 	NatNetwork string
+	// LocalhostForwarding is wsl2.localhostForwarding from .wslconfig. Under
+	// consomme it decides whether the host's loopback is reachable at all.
+	LocalhostForwarding bool
 }
 
 const lxssMachineKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Lxss`
@@ -101,7 +104,7 @@ func (d Discovery) Resolve(mode, forURL string) (Settings, error) {
 
 // ResolveWith is Resolve with the configuration replaced or partly replaced.
 func (d Discovery) ResolveWith(mode, forURL string, ov Override) (Settings, error) {
-	hostAddr, why, err := HostAddress(mode, d.NatGateway)
+	hostAddr, why, err := HostAddress(mode, d.NatGateway, d.LocalhostForwarding)
 	if err != nil {
 		return Settings{}, err
 	}
@@ -188,6 +191,8 @@ func (d Discovery) finish(httpProxy, httpsProxy string, bypass []string, hostAdd
 	s.NoProxy = MergeNoProxy(bypass)
 	if rewrote {
 		s.Source += fmt.Sprintf("; the loopback address was rewritten to %s (%s)", hostAddr, why)
+	} else if hostAddr == "" && why != "" && (isLoopbackURL(httpProxy) || isLoopbackURL(httpsProxy)) {
+		s.Source += "; the proxy is on the host's loopback, which will not work: " + why
 	}
 	return s
 }

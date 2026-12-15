@@ -104,22 +104,33 @@ func TestTranslateForDistro(t *testing.T) {
 }
 
 func TestHostAddress(t *testing.T) {
-	if addr, _, err := HostAddress("mirrored", ""); err != nil || addr != "127.0.0.1" {
+	if addr, _, err := HostAddress("mirrored", "", true); err != nil || addr != "127.0.0.1" {
 		t.Errorf("mirrored = %q, %v", addr, err)
 	}
-	if addr, _, err := HostAddress("nat", "172.20.240.1"); err != nil || addr != "172.20.240.1" {
+	if addr, _, err := HostAddress("nat", "172.20.240.1", true); err != nil || addr != "172.20.240.1" {
 		t.Errorf("nat = %q, %v", addr, err)
 	}
 	// Empty means NAT, which is WSL's default.
-	if addr, _, err := HostAddress("", "172.20.240.1"); err != nil || addr != "172.20.240.1" {
+	if addr, _, err := HostAddress("", "172.20.240.1", true); err != nil || addr != "172.20.240.1" {
 		t.Errorf("default = %q, %v", addr, err)
 	}
 	// A gateway that is not in the registry yet cannot be guessed at.
-	if _, _, err := HostAddress("nat", ""); err == nil {
+	if _, _, err := HostAddress("nat", "", true); err == nil {
 		t.Error("NAT with no gateway should fail rather than invent an address")
 	}
-	if _, _, err := HostAddress("none", ""); err == nil {
+	if _, _, err := HostAddress("none", "", true); err == nil {
 		t.Error("networkingMode=none has no answer")
+	}
+	// #144, measured on WSL 3.1.0: consomme relays the distribution's
+	// 127.0.0.1 to the host's loopback, and its gateway and the registry's
+	// leftover NAT gateway reach nothing there.
+	for _, m := range []string{"consomme", "VirtioProxy"} {
+		if addr, _, err := HostAddress(m, "172.21.16.1", true); err != nil || addr != "127.0.0.1" {
+			t.Errorf("%s = %q, %v; want 127.0.0.1, not the stale NAT gateway", m, addr, err)
+		}
+	}
+	if addr, why, err := HostAddress("consomme", "172.21.16.1", false); err != nil || addr != "" || !strings.Contains(why, "localhostForwarding=false") {
+		t.Errorf("consomme without forwarding = %q %q %v", addr, why, err)
 	}
 }
 
@@ -185,6 +196,7 @@ func TestLoopbackProxyDropped(t *testing.T) {
 		{"http://127.0.0.1:3128", "consomme", false, "3.1.0", true, "localhostForwarding=false"},
 		{"http://localhost:3128", "consomme", true, "3.1.0", true, "written as 127.0.0.1"},
 		{"http://127.0.0.2:3128", "consomme", true, "3.1.0", true, "written as 127.0.0.1"},
+		{"http://127.0.0.1:3128", "VirtioProxy", true, "3.1.0", false, ""},
 	}
 	for _, c := range cases {
 		dropped, why := LoopbackProxyDropped(c.proxy, c.mode, c.fwd, c.runtime)

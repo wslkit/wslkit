@@ -160,9 +160,13 @@ func (a *App) proxyCheck(args []string) int {
 	mode, _ := proxy.NetworkingMode()
 	target := *addr
 	if target == "" {
-		host, why, err := proxy.HostAddress(mode, d.NatGateway)
+		host, why, err := proxy.HostAddress(mode, d.NatGateway, d.LocalhostForwarding)
 		if err != nil {
 			fmt.Fprintf(a.Stderr, "%v\n", err)
+			return ExitCollector
+		}
+		if host == "" {
+			fmt.Fprintf(a.Stderr, "proxy: %s\n", why)
 			return ExitCollector
 		}
 		fmt.Fprintf(a.Stdout, "%s\n", why)

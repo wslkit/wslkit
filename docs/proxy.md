@@ -79,6 +79,14 @@ still dropped (microsoft/WSL#42196). `proxy show` lists the drop under "What
 WSL's own proxy support will not do here" only when it applies to your mode
 and version.
 
+Under consomme, `proxy` itself keeps a loopback proxy as `127.0.0.1` rather
+than rewriting it to a gateway: with `localhostForwarding` on, WSL relays the
+distribution's `127.0.0.1` (and `localhost`) to the host's loopback. The
+consomme gateway, `192.168.127.1`, does not reach a service bound to the
+host's loopback, and neither does the NAT gateway left in the registry by an
+earlier NAT session. With `localhostForwarding=false` nothing reaches it, and
+`proxy show` says so instead of offering an address that cannot work.
+
 ## Writing it into a distribution
 
 ```
