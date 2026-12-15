@@ -38,6 +38,12 @@ func (p Nested) Needs() []string   { return p.base().Needs() }
 // update that broke the capability query on AMD (KB5127648, 26100/26200/26300.9711).
 const nestedQueryBroken = 9711
 
+// nestedQueryFixed is the first build revision with the fix on 25H2/26H2 and
+// later builds: KB5127936 (26200/26300.9818), an optional update from
+// 2026-10-28, and every cumulative update after it. No fix has been named
+// for 24H2 (26100), which no longer gets the optional updates.
+const nestedQueryFixed = 9818
+
 func (p Nested) Run(e *env.Env) probe.Result {
 	b := p.base()
 	wanted, why := nestedWanted(e)
@@ -75,14 +81,17 @@ func (p Nested) Run(e *env.Env) probe.Result {
 	cause := "WSL drops nested virtualization when the host cannot provide it. When the host says so, wsl.exe prints \"Nested virtualization is not supported on this machine.\" as the VM starts; when the question itself fails, WSL up to 3.0.3 said nothing, and 3.0.4 prints \"Failed to detect nested virtualization support\"."
 	if broken, build := octoberUpdateOnAMD(e, v); broken {
 		r = b.Res(probe.Warn, 0.8, fmt.Sprintf("Nested virtualization is on, but the VM did not get it: build %s on an AMD processor is the October 2026 update that breaks it", build))
-		cause = "KB5127648 (October 2026, builds ending .9711) makes the processor capability query fail on AMD hosts, and WSL then starts the VM without nested virtualization (microsoft/WSL#41917). WSL 3.0.4 says so: \"Failed to detect nested virtualization support, error: ERROR_INVALID_DATA\". The fix has to come from a Windows update; nothing in WSL or the distribution changes it, and downgrading WSL does not either."
+		cause = "KB5127648 (October 2026, builds ending .9711) makes the processor capability query fail on AMD hosts, and WSL then starts the VM without nested virtualization (microsoft/WSL#41917). WSL 3.0.4 says so: \"Failed to detect nested virtualization support, error: ERROR_INVALID_DATA\". The fix comes from a Windows update: KB5127936 (build .9818) on 25H2/26H2, and every cumulative update after it; none is named yet for 24H2 (26100). Nothing in WSL or the distribution changes it, and downgrading WSL does not either."
 		r.Refs = []string{"https://github.com/microsoft/WSL/issues/41917", "https://github.com/microsoft/WSL/pull/41942"}
 	}
 	r.Detail = strings.Join(append(lines, cause), "\n")
-	if r.Refs == nil {
+	switch {
+	case r.Refs == nil:
 		r.FixHint = "wsl --shutdown, start a distribution and read what wsl.exe prints first; the processor's virtualization support must be on in the firmware"
-	} else {
-		r.FixHint = "watch for the Windows update that fixes microsoft/WSL#41917; until then nested virtualization is not available on this host"
+	case e.Host.OS.Value.Build >= 26200:
+		r.FixHint = "install KB5127936 (build .9818, under Settings > Windows Update > Advanced options > Optional updates) or any later cumulative update, such as the December 2026 security update, then restart"
+	default:
+		r.FixHint = "no Windows update for 24H2 (26100) fixes microsoft/WSL#41917 yet (25H2/26H2 got KB5127936); until one does, nested virtualization is not available on this host"
 	}
 	return r
 }
@@ -129,6 +138,9 @@ func octoberUpdateOnAMD(e *env.Env, v env.VMFacts) (bool, string) {
 		return false, ""
 	}
 	os := e.Host.OS.Value
+	if os.Build >= 26200 && os.UBR >= nestedQueryFixed {
+		return false, ""
+	}
 	if os.Build >= 26100 && os.UBR >= nestedQueryBroken {
 		return true, fmt.Sprintf("%d.%d", os.Build, os.UBR)
 	}

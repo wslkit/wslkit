@@ -47,7 +47,8 @@ which every distribution shares. `KVM001` says whether nested virtualization,
 when WSL is meant to give it, reached the VM: `/dev/kvm` and the processor's
 `vmx` or `svm`. In October 2026 a Windows update took it away on AMD hosts
 without a word ([microsoft/WSL#41917](https://github.com/microsoft/WSL/issues/41917)),
-and the check names that case. `BIN001` reads the kernel's binfmt_misc table:
+and the check names that case, and the update that fixes it on 25H2/26H2
+(KB5127936). `BIN001` reads the kernel's binfmt_misc table:
 `WSLInterop` is what makes `notepad.exe` or `code` run from Linux, and another
 handler for the same bytes, such as mono's or wine's, can take it over
 ([microsoft/WSL#41739](https://github.com/microsoft/WSL/issues/41739)). Neither
