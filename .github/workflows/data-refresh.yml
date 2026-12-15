@@ -121,6 +121,60 @@ jobs:
             printf '| stable | `%s` | `%s` |\n' "$WAS_STABLE" "$STABLE"
             printf '| pre-release | `%s` | `%s` |\n\n' "$WAS_PRE" "$PRE"
             printf 'The edit is on [`data/refresh`](%s) and needs a pull request opened by a person: this organisation does not allow GitHub Actions to create them.\n\n' "$compare"
-            printf 'Only `latest_stable`, `latest_prerelease` and `updated` are touched. The distribution rows, the capability gates and the key table are not: that is a person reading the changelog, and #83.\n'
+            printf 'Only `latest_stable`, `latest_prerelease` and `updated` are touched. The distribution rows and the capability gates are not: that is a person reading the changelog. The key table and the error names are watched by the `upstream-drift` job.\n'
           } > body.md
           gh issue create --title "$title" --label data --body-file body.md
+
+  # The curated tables (wslconfig-keys.json, errors.json) hold what a version
+  # bump cannot see: key names, enum values, defaults, error names. This job
+  # compares them with microsoft/WSL's default branch and reports what moved,
+  # in one standing issue. It never edits a curated field: a renamed enum value
+  # is a judgement about aliases and versions, not a find-and-replace (#82, #83).
+  upstream-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: compare microsoft/WSL with the curated tables
+        id: drift
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 https://github.com/microsoft/WSL.git "$RUNNER_TEMP/wsl"
+          # gen-errors rewrites a scratch copy; only its code names are
+          # compared, the committed file is not touched.
+          cp internal/data/files/errors.json "$RUNNER_TEMP/errors.json"
+          go run ./tools/gen-errors -wsl "$RUNNER_TEMP/wsl" -out "$RUNNER_TEMP/errors.json"
+          go run ./tools/wsl-drift -wsl "$RUNNER_TEMP/wsl" -errors "$RUNNER_TEMP/errors.json" > drift.md
+          if [ -s drift.md ]; then
+            cat drift.md
+            echo "moved=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "nothing moved"
+            echo "moved=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: say so
+        if: steps.drift.outputs.moved == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="data: microsoft/WSL has moved past the curated tables"
+          existing=$(gh issue list --search "\"$title\" in:title" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$existing" ]; then
+            gh issue create --title "$title" --label data --body-file drift.md
+            exit 0
+          fi
+          # One standing issue: rewrite it when the picture changed, and say
+          # so in a comment so the change is seen; leave it alone otherwise.
+          if [ "$(gh issue view "$existing" --json body --jq .body)" = "$(cat drift.md)" ]; then
+            echo "issue #$existing already says this"
+            exit 0
+          fi
+          gh issue edit "$existing" --body-file drift.md
+          gh issue comment "$existing" --body "The upstream picture changed this week; the description above is current."
