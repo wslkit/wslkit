@@ -248,6 +248,29 @@ type Runtime struct {
 	// LatestPrerelease is the newest pre-release, when --online found one
 	// newer than the stable release. Empty otherwise.
 	LatestPrerelease string `json:"latest_prerelease,omitempty"`
+	// InstallLog is the end of WSL's own install log, for bug reports.
+	// Absent when WSL has never logged an install.
+	InstallLog Field[InstallLog] `json:"install_log,omitzero"`
+}
+
+// InstallLog is what WSL's installer leaves behind (install.cpp at 3.0.5 and
+// 3.1.0; diagnostics/collect-wsl-logs.ps1 gathers the same files).
+type InstallLog struct {
+	// Path is the high-level log every install and update appends to,
+	// %SystemRoot%\Temp\wsl-install-log.txt: one line per step.
+	Path string `json:"path"`
+	// Tail is its last lines, oldest first.
+	Tail []string `json:"tail"`
+	// MSILogs are the verbose Windows Installer logs WSL keeps only when an
+	// install, update or uninstall failed: %TEMP%\wsl-install-logs.txt and
+	// %TEMP%\wsl-uninstall-logs.txt.
+	MSILogs []LogFile `json:"msi_logs,omitempty"`
+}
+
+type LogFile struct {
+	Path     string    `json:"path"`
+	Size     int64     `json:"size"`
+	Modified time.Time `json:"modified"`
 }
 
 // Distro mirrors one HKCU\...\Lxss\{guid} key plus VHDX facts.

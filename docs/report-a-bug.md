@@ -41,6 +41,12 @@ wslkit doctor explain "<the error wsl.exe printed>"
 If a check explains it, you have a configuration problem rather than a bug, and
 the finding says what to do.
 
+For an install or update that failed, the report ends with the last lines of
+WSL's own install log (`C:\Windows\Temp\wsl-install-log.txt`, one line per
+step), and names the verbose MSI log a failed run leaves in `%TEMP%`
+(`wsl-install-logs.txt` or `wsl-uninstall-logs.txt`). That one is long and
+holds your user name in paths, so read it before you attach it.
+
 When a distribution fails to launch and you do file upstream, the doctor report
 is worth adding beside Microsoft's logs. It names the runtime, the Windows
 build and the state the failure came from in one block:

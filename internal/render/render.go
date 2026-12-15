@@ -135,6 +135,7 @@ func Report(w io.Writer, e *env.Env, results []probe.Result, o Options) {
 		}
 	}
 	sb.WriteString("```\n\n")
+	installLog(&sb, e)
 	sb.WriteString("Collected " + e.CollectedAt.UTC().Format("2006-01-02 15:04 UTC"))
 	if !e.Elevated {
 		sb.WriteString(", not elevated (UNKNOWN items may resolve when run from an elevated terminal)")
@@ -144,6 +145,29 @@ func Report(w io.Writer, e *env.Env, results []probe.Result, o Options) {
 	sb.WriteString("To turn this machine into a regression test, attach `wslkit doctor check --json > wslkit-env.json` to a wslkit/wslkit issue.\n")
 	sb.WriteString("</details>\n")
 	io.WriteString(w, redact.String(sb.String(), rules(e)))
+}
+
+// installLog adds the end of WSL's install log, and names the MSI logs a
+// failed install leaves, which are too long and too personal to paste whole.
+func installLog(sb *strings.Builder, e *env.Env) {
+	if !e.Runtime.InstallLog.OK() {
+		return
+	}
+	l := e.Runtime.InstallLog.Value
+	if len(l.Tail) > 0 {
+		fmt.Fprintf(sb, "WSL install log, last %d lines (%s):\n\n```\n", len(l.Tail), l.Path)
+		for _, line := range l.Tail {
+			sb.WriteString(line + "\n")
+		}
+		sb.WriteString("```\n\n")
+	}
+	for _, m := range l.MSILogs {
+		fmt.Fprintf(sb, "A failed WSL install left an MSI log: %s (%d KB, %s). If this is an install or update problem, attach it after checking it for names.\n",
+			m.Path, (m.Size+1023)/1024, m.Modified.UTC().Format("2006-01-02 15:04 UTC"))
+	}
+	if len(l.MSILogs) > 0 {
+		sb.WriteString("\n")
+	}
 }
 
 func header(e *env.Env, version string) string {
