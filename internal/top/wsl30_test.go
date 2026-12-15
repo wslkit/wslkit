@@ -74,10 +74,15 @@ func TestDistroScriptFindsANamespacedCgroup(t *testing.T) {
 // each distribution is in its own cgroup namespace and the script reads it as
 // /wsl-user/distro-N (#148). The script of the time printed no group rows
 // there; TestWSL31ReadsTheVMRootFromOutside has the one that does.
+//
+// busybox is an Alpine 3.25.1 minirootfs, captured after #109 with the script
+// that reads the VM's root: BusyBox 1.38's nsenter still has no -C, so the
+// node reads as / and the distribution reports no group rows at all.
 func TestWSL31KeepsTheNamespacedLayout(t *testing.T) {
 	for name, path := range map[string]string{
 		"systemd":    "/wsl-user/distro-674",
 		"no-systemd": "/wsl-user/distro-2160",
+		"busybox":    "/",
 	} {
 		b, err := os.ReadFile("testdata/wsl-3.1.0-" + name + ".txt")
 		if err != nil {
@@ -185,6 +190,28 @@ func TestCollectTakesTheGroupsFromADistributionThatSawThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(report.Groups) != 2 {
+		t.Errorf("groups %+v", report.Groups)
+	}
+}
+
+// A busybox distribution reports no groups; one beside it with util-linux does.
+func TestWSL31BusyboxBesideADistributionThatSeesTheRoot(t *testing.T) {
+	read := func(name string) string {
+		b, err := os.ReadFile("testdata/wsl-3.1.0-" + name + ".txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	r := &fakeRunner{
+		running: []string{"alpine", "Ubuntu"},
+		out:     map[string]string{"alpine": read("busybox"), "Ubuntu": read("systemd-vm-root")},
+	}
+	report, err := Collect(context.Background(), r, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Groups) != 1 || report.Groups[0].Kind != KindWSL {
 		t.Errorf("groups %+v", report.Groups)
 	}
 }
