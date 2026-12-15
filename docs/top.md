@@ -31,8 +31,8 @@ NAME    KIND    MEMORY     ANON      CPU   READ        WRITE  PIDS  STALL MEM/IO
 Ubuntu  distro  441.0 MiB  80.4 MiB  8.6%  38.8 KiB/s  0 B/s  60    0.0% / 6.0%   2.9 GiB / 4.0 GiB  systemd
 ```
 
-That is WSL 3.0.1. On 2.9.8 to 2.9.12 there can be two more kinds of row, a
-`cgroup` row such as `docker` and the `WSL itself` row; see below.
+That is WSL 3.0.1. From 2.9.8 there can be two more kinds of row, the
+`WSL itself` row and a `cgroup` row such as `docker`; see below.
 
 The first line is what Task Manager shows against `vmmem`. The split underneath
 is the useful part: **page cache** is memory the VM is holding that Windows can
@@ -149,19 +149,27 @@ is in `wslkit top help`.
 
 ### The rows that are not distributions
 
-- **`WSL itself`** is WSL's own processes inside the VM (`wsl-user/non-distro`), which belong to no distribution. Its KIND is `wsl`, and in `--json` it is the group named `wsl`.
+- **`WSL itself`** is WSL's own processes inside the VM (`wsl-user/non-distro`, or `wsl-user/internal` from WSL 3.0.5), which belong to no distribution. Its KIND is `wsl`, and in `--json` it is the group named `wsl`.
 - **A `cgroup` row** is a cgroup at the VM's root that belongs to no
   distribution. `/docker` is where Docker Engine without systemd puts its
   containers, and those containers are **not** inside the distribution that
   runs dockerd. Without this row that memory would be in no row at all. For
   one row per container, use the engine's own tooling.
 
-Both rows exist only on WSL 2.9.8 to 2.9.12. From 2.9.13 each distribution has
-a cgroup namespace of its own, rooted at its own cgroup, so the VM's root and
-WSL's own group are out of sight from inside every distribution, and top leaves
-the rows out rather than guessing at them. (WSL 3.0.5 also renamed its own group
-to `wsl-user/internal` and gives each plugin a `wsl-user/plugin-N` of its own;
-both are out of sight in the same way.)
+From WSL 3.0.5 each WSL plugin also has a `wsl-user/plugin-N` of its own, which
+top shows as a `cgroup` row with that path. That follows from the WSL source;
+no plugin was running where this was measured.
+
+From WSL 2.9.13 each distribution has a cgroup namespace of its own, rooted at
+its own cgroup, so the VM's root and WSL's own group are out of sight from
+inside every distribution. top reads them through WSL's own init for the
+distribution, which is outside the namespace: from there, in a mount namespace
+of its own that nothing else sees, it mounts cgroup2 afresh, and that mount is
+rooted at the VM's root. Measured on WSL 3.1.0, in a distribution with systemd
+and one without, at 8 ms a time. It needs util-linux's `nsenter`, as
+`wslkit limit set` does. A distribution with only busybox, whose `nsenter` has
+no `-C`, reports no such rows, and they come from another running distribution
+that could; if none could, they are left out rather than guessed at.
 
 Docker Engine using the systemd cgroup driver should put its containers under
 the distribution's own systemd slice instead, so they would count towards the
