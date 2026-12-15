@@ -11,8 +11,10 @@
 //   - A PAC script is passed through as WSL_PAC_URL, unevaluated, because
 //     nothing in a headless Linux evaluates PAC. So a machine whose proxy is
 //     decided by a script gets a variable naming the script and no proxy.
-//   - In NAT mode a proxy on 127.0.0.1 is dropped, because the distribution's
-//     loopback is not the host's. A Windows-side local proxy is invisible.
+//   - Outside mirrored mode a proxy on the host's loopback is dropped, because
+//     the distribution's loopback is not the host's. A Windows-side local proxy
+//     is invisible. (From WSL 3.1.0, consomme with localhost forwarding is the
+//     one exception, for a proxy written as 127.0.0.1: see LoopbackProxyDropped.)
 //
 // This package is the pure half: what the settings mean, which address the
 // distribution has to use, and what to write where. The Windows half reads the
@@ -25,6 +27,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/wslkit/wslkit/internal/wslver"
 )
 
 // Settings is the proxy a distribution should be given, already translated into
@@ -132,6 +136,48 @@ func TranslateForDistro(proxyURL, hostAddr string) (string, bool) {
 		rebuilt += ":" + port
 	}
 	return rebuilt, true
+}
+
+// consommeLoopbackFrom is the first WSL that passes a 127.0.0.1 proxy into a
+// consomme distribution with localhost forwarding on (microsoft/WSL#42196).
+var consommeLoopbackFrom = wslver.MustParse("3.1.0")
+
+// LoopbackProxyDropped reports whether WSL's autoProxy leaves a proxy on the
+// host's loopback out of the distribution, and why, in the user's terms. It is
+// false, with no reason, for a proxy that is not on loopback.
+//
+// The rule is HttpProxyStateTracker::IsUnsupportedProxy (LxssHttpProxy.cpp):
+// mirrored mode passes a loopback proxy through; every other mode drops it,
+// except that from 3.1.0 consomme with localhost forwarding passes one
+// written exactly as 127.0.0.1, which the relay then carries to the host. Not
+// 127.0.0.2, and not "localhost": the check is on the parsed address, and a
+// name is still dropped. runtime is the installed WSL version, empty when
+// unknown, in which case the older rule applies.
+func LoopbackProxyDropped(proxyURL, mode string, localhostForwarding bool, runtime string) (bool, string) {
+	_, rest := splitScheme(proxyURL)
+	host, _ := splitHostPort(rest)
+	if !isLoopback(host) {
+		return false, ""
+	}
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	if mode == "" {
+		mode = "nat"
+	}
+	if mode == "mirrored" {
+		return false, ""
+	}
+	v, err := wslver.Parse(runtime)
+	newRule := err == nil && v.AtLeast(consommeLoopbackFrom)
+	if mode == "consomme" && newRule {
+		switch {
+		case !localhostForwarding:
+			return true, "the proxy is on the host's loopback, and with localhostForwarding=false WSL drops it in consomme mode, so autoProxy behaves as though no proxy were set"
+		case host != "127.0.0.1":
+			return true, "the proxy is on the host's loopback but written as " + host + ": WSL in consomme mode passes a loopback proxy through only when it is written as 127.0.0.1, so autoProxy drops this one"
+		}
+		return false, ""
+	}
+	return true, "the proxy is on the host's loopback, which WSL drops in " + mode + " mode rather than rewriting, so autoProxy behaves as though no proxy were set"
 }
 
 // isLoopback reports whether a host part refers to the machine it is read on.

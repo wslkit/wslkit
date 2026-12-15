@@ -71,6 +71,14 @@ source  ...; the loopback address was rewritten to 172.20.240.1
         (NAT networking: the host is the WSL gateway 172.20.240.1)
 ```
 
+Mirrored mode shares the host's loopback, so WSL passes such a proxy through
+there. From WSL 3.1.0, `networkingMode=consomme` with `localhostForwarding` on
+(the default) passes it through too, but only when it is written as
+`127.0.0.1`. `localhost`, another `127.x` address or the computer's name is
+still dropped (microsoft/WSL#42196). `proxy show` lists the drop under "What
+WSL's own proxy support will not do here" only when it applies to your mode
+and version.
+
 ## Writing it into a distribution
 
 ```

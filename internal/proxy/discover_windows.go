@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 
 	"golang.org/x/sys/windows/registry"
 
@@ -211,7 +210,11 @@ func describeAuto(cfg winhttp.Config) string {
 // Every item is a measured behaviour of the runtime, not a guess, and each one
 // is a case where a user reasonably believes their proxy is configured and it
 // is not.
-func AutoProxyGaps(cfg winhttp.Config, mode string) []string {
+//
+// localhostForwarding and runtime (the installed WSL version, empty when unknown)
+// decide whether a loopback proxy reaches the distribution: see
+// LoopbackProxyDropped.
+func AutoProxyGaps(cfg winhttp.Config, mode string, localhostForwarding bool, runtime string) []string {
 	var out []string
 	out = append(out, "WSL injects the variables into each process it starts and writes them to no file, so systemd units, cron jobs and anything already running never see them")
 	if cfg.PacURL != "" || cfg.AutoDetect {
@@ -222,12 +225,43 @@ func AutoProxyGaps(cfg winhttp.Config, mode string) []string {
 		out = append(out, "the proxy is decided by "+what+", which WSL passes through as WSL_PAC_URL without evaluating: nothing in the distribution reads that variable, so there is no proxy in there at all")
 	}
 	httpProxy, _ := ParseWindowsProxy(cfg.Proxy)
-	if httpProxy != "" && !strings.EqualFold(mode, "mirrored") {
-		if _, isLocal := TranslateForDistro(httpProxy, "10.0.0.1"); isLocal {
-			out = append(out, "the proxy is on the host's loopback, which WSL drops in NAT mode rather than rewriting, so autoProxy behaves as though no proxy were set")
+	if httpProxy != "" {
+		if dropped, why := LoopbackProxyDropped(httpProxy, mode, localhostForwarding, runtime); dropped {
+			out = append(out, why)
 		}
 	}
 	return out
+}
+
+// LocalhostForwarding reads wsl2.localhostForwarding from .wslconfig: true
+// unless the file turns it off, which is WSL's default.
+func LocalhostForwarding() bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return true
+	}
+	b, err := os.ReadFile(filepath.Join(home, ".wslconfig"))
+	if err != nil {
+		return true
+	}
+	if v, ok := wslconfig.Parse(string(b)).Get("wsl2", "localhostForwarding"); ok {
+		if on, ok := wslconfig.ParseBool(v); ok {
+			return on
+		}
+	}
+	return true
+}
+
+// InstalledVersion is the installed WSL version as the MSI recorded it, or
+// "" when there is none: which proxy rules apply depends on it.
+func InstalledVersion() string {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Windows\CurrentVersion\Lxss\MSI`, registry.READ)
+	if err != nil {
+		return ""
+	}
+	defer k.Close()
+	v, _, _ := k.GetStringValue("Version")
+	return v
 }
 
 // NetworkingMode reads which mode WSL is configured for, without collecting
