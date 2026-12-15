@@ -71,6 +71,9 @@ func Enable(ctx context.Context, distro string, p Preset, hostPath string) ([]st
 	if err != nil {
 		return nil, err
 	}
+	if err := checkCaps(ctx, distro, p.Needs); err != nil {
+		return nil, err
+	}
 	l := p.Listener(target, u.UID, u.RuntimeDir)
 	replaced := false
 	for i := range g.Listeners {
@@ -89,6 +92,13 @@ func Enable(ctx context.Context, distro string, p Preset, hostPath string) ([]st
 		return nil, err
 	}
 	steps = append(steps, fmt.Sprintf("listening at %s in %s", l.Unix, distro))
+	for _, path := range sortedKeys(p.Files) {
+		dir := path[:strings.LastIndexByte(path, '/')]
+		if _, err := runRoot(ctx, distro, []byte(p.Files[path]), "sh", "-c", "mkdir -p '"+dir+"' && cat > '"+path+"' && chmod 644 '"+path+"'"); err != nil {
+			return steps, fmt.Errorf("writing %s: %w", path, err)
+		}
+		steps = append(steps, "installed "+path)
+	}
 
 	// 3. profile.d exports for every enabled preset that has any.
 	if err := writeProfile(ctx, distro, g, u); err != nil {
@@ -138,6 +148,13 @@ func Disable(ctx context.Context, distro string, p Preset) ([]string, error) {
 	}
 	_, _ = runRoot(ctx, distro, nil, "rm", "-f", removed.Unix)
 	steps := []string{"removed the listener and " + removed.Unix}
+	for _, path := range sortedKeys(p.Files) {
+		_, _ = runRoot(ctx, distro, nil, "rm", "-f", path)
+		steps = append(steps, "removed "+path)
+	}
+	if p.Cleanup != "" {
+		_, _ = runRoot(ctx, distro, nil, "sh", "-c", p.Cleanup)
+	}
 	if err := restartAgent(ctx, distro); err != nil {
 		return steps, err
 	}
@@ -283,4 +300,26 @@ func wsl(ctx context.Context, args []string, stdin []byte) (string, error) {
 		return out.String(), fmt.Errorf("wsl %s: %w: %s", strings.Join(args, " "), err, msg)
 	}
 	return strings.ReplaceAll(out.String(), "\x00", ""), nil
+}
+
+// checkCaps refuses a preset the installed agent cannot serve. An agent from
+// before -caps existed exits with a usage error, which reads the same.
+func checkCaps(ctx context.Context, distro, need string) error {
+	if need == "" {
+		return nil
+	}
+	out, err := runRoot(ctx, distro, nil, config.GuestBinary, "-caps")
+	if err != nil || !hasCap(out, need) {
+		return fmt.Errorf("the wslkit agent in %s is too old for this preset: update it with `wslkit agent install -d %s`", distro, distro)
+	}
+	return nil
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

@@ -78,12 +78,13 @@ internal/fix/actions/     update, shutdown, wslconfig, defender, zone
 internal/render/          human, JSON and report (markdown) output
 internal/redact/          path/SID/hostname/GUID scrubbing applied to a Result tree
 internal/data/            embedded tables in files/*.json, and their loaders
-internal/winapi/          thin wrappers: WMI, event log, services, file info, virtdisk, hvsock, ...
+internal/winapi/          thin wrappers: WMI, event log, services, file info, virtdisk, hvsock, toast, ...
 internal/vhdx/, ext4/     pure VHDX and ext4 superblock parsers (no Windows deps)
 internal/wslconfig/       pure INI parser + lint rules + key table lookup
 internal/wslerr/          parser for "Wsl/Service/…/E_FOO" paths and HRESULTs
 internal/wslver/          version parse and compare
 internal/disk/, top/, limit/, guard/, proxy/, sock/, agent/, schtask/   the other subcommands
+internal/notify/, dbus/    sock notify: the guest D-Bus notification server, toast XML (pure)
 testdata/snapshots/       <case>/env.json + expected.json
 docs/decisions/           ADR 0001–0011
 ```

@@ -64,7 +64,7 @@ connects and multiplexes logical streams. Presets, all Linux-client to Windows-s
 |---|---|---|
 | `ssh-agent` | `$XDG_RUNTIME_DIR/wslkit/ssh-agent.sock`, `SSH_AUTH_SOCK` via profile.d | `\\.\pipe\openssh-ssh-agent`; translate OpenSSH 8.9+ extension messages as wsl2-ssh-agent does |
 | `gpg-agent`, `.ssh`, `.extra` | `/run/user/<uid>/gnupg/S.gpg-agent*` | Assuan file -> `127.0.0.1:<port>` + nonce, as albertony/npiperelay `-a` |
-| `notify` | D-Bus `org.freedesktop.Notifications` (activation file) | WinRT toast with an HKCU `AppUserModelId`; semantics from WslNotifyd |
+| `notify` | D-Bus `org.freedesktop.Notifications` (activation file) | WinRT toast with an HKCU `AppUserModelId`; semantics from WslNotifyd (shipped 2026-12, ADR 0010 amendment) |
 | raw | user AF_UNIX path | user named pipe |
 
 Fallbacks: interop stdio (`wslkit.exe sock stdio <preset>` spawned from Linux, one

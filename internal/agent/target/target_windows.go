@@ -52,6 +52,8 @@ func Dial(ctx context.Context, target string) (relay.Duplex, error) {
 			return nil, fmt.Errorf("gpg-agent nonce: %w", err)
 		}
 		return Wrap(c), nil
+	case config.SchemeToast:
+		return dialToast(config.Peer(ctx)), nil
 	default:
 		return nil, fmt.Errorf("target scheme %q cannot be dialed on Windows", scheme)
 	}

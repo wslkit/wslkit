@@ -47,6 +47,8 @@ linters:
             - "**/internal/agent/config/**"
             - "**/internal/agent/filter/**"
             - "**/internal/agent/assuan/**"
+            - "**/internal/dbus/**"
+            - "**/internal/notify/**"
             - "**/internal/data/**"
             - "**/internal/env/*.go"
             - "**/internal/fix/*.go"

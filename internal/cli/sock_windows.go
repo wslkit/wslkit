@@ -25,7 +25,8 @@ func (a *App) sockUsage() {
 Presets: `+strings.Join(sock.Names(), ", ")+`
 
 Each preset creates an AF_UNIX socket in the distribution that the wslkit guest
-agent relays to a Windows named pipe or agent socket. Requires the agent:
+agent relays to a Windows named pipe or agent socket; notify shows the
+Linux desktop notifications as Windows toasts. Requires the agent:
 wslkit agent install -d <distro>; wslkit agent start.
 `)
 }
@@ -61,6 +62,9 @@ func (a *App) sockList() int {
 		fmt.Fprintf(a.Stdout, "%-16s %s\n%-16s target %s\n", p.Name, p.Desc, "", target)
 		for k, v := range p.Env {
 			fmt.Fprintf(a.Stdout, "%-16s sets   %s=%s\n", "", k, v)
+		}
+		for f := range p.Files {
+			fmt.Fprintf(a.Stdout, "%-16s writes %s\n", "", f)
 		}
 	}
 	return ExitOK

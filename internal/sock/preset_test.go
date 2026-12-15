@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/wslkit/wslkit/internal/agent/config"
+	"github.com/wslkit/wslkit/internal/notify"
 )
 
 func TestLookupAndNames(t *testing.T) {
@@ -70,5 +71,41 @@ func TestAllPresetsAreValid(t *testing.T) {
 		if !strings.HasPrefix(p.Unix, "%r") && !strings.HasPrefix(p.Unix, "/") {
 			t.Errorf("%s: unix path must be absolute or start with %%r", p.Name)
 		}
+	}
+}
+
+func TestNotifyPreset(t *testing.T) {
+	p, ok := Lookup("notify")
+	if !ok {
+		t.Fatal("notify preset missing")
+	}
+	scheme, rest, err := config.ParseTarget(p.Target)
+	if err != nil || scheme != config.SchemeToast || rest != config.ToastSender {
+		t.Fatalf("target %q: %s %s %v", p.Target, scheme, rest, err)
+	}
+	if l := p.Listener(p.Target, 1000, ""); l.Unix != "/run/user/1000/wslkit/notify.sock" || l.Mode != 0o600 || l.OwnerUID != 1000 {
+		t.Fatalf("listener = %+v", l)
+	}
+	if len(p.EnvLines(1000, "")) != 0 {
+		t.Error("notify exports nothing: the session bus finds it")
+	}
+	body, ok := p.Files[notify.ServiceFile]
+	if !ok || !strings.Contains(body, "Exec="+config.GuestBinary+" notify") {
+		t.Fatalf("service file = %q", body)
+	}
+	if p.Needs != "notify" || !strings.Contains(p.Cleanup, config.GuestBinary+" notify") {
+		t.Fatalf("needs %q, cleanup %q", p.Needs, p.Cleanup)
+	}
+}
+
+func TestHasCap(t *testing.T) {
+	if !hasCap("sock notify\n", "notify") || hasCap("sock\n", "notify") || hasCap("", "notify") || hasCap("notifyx", "notify") {
+		t.Fatal("hasCap")
+	}
+}
+
+func TestToastTargetIsFixed(t *testing.T) {
+	if _, _, err := config.ParseTarget("toast:other"); err == nil {
+		t.Fatal("a toast target other than toast:wslkit was accepted")
 	}
 }
