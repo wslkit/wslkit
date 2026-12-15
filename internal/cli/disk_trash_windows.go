@@ -99,7 +99,10 @@ func (a *App) trashOne(f diskFlags, name string, shutdown bool) int {
 		}
 	}
 
-	plan, err := disk.PlanTrash(e, r, running, known)
+	// Which WSL decides whether unregistering also deletes folders beside
+	// the disk; see disk.UnregisterDeletesSiblings.
+	runtime := wslVersionLine()
+	plan, err := disk.PlanTrash(e, r, running, known, runtime)
 	if err != nil {
 		return a.diskFail(f, err)
 	}
@@ -123,7 +126,7 @@ func (a *App) trashOne(f diskFlags, name string, shutdown bool) int {
 	if !f.jsonOut {
 		progress = disk.ConsoleProgress{W: a.Stderr, Ctx: ctx}
 	}
-	entry, err := disk.Trash(ctx, e, r, root, disk.TrashOptions{Shutdown: shutdown}, progress)
+	entry, err := disk.Trash(ctx, e, r, root, disk.TrashOptions{Shutdown: shutdown, Runtime: runtime}, progress)
 	if err != nil {
 		return a.diskFail(f, err)
 	}

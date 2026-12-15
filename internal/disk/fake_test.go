@@ -151,7 +151,9 @@ type fakeHost struct {
 	runErr        error
 	calls         []string
 	unregisterErr error
-	importErr     error
+	// onUnregister sees the machine as wsl --unregister would.
+	onUnregister func(name string)
+	importErr    error
 	// onImport stands in for what wsl.exe would do: create a new
 	// registration, with a fresh GUID, for the imported disk.
 	onImport func(name, vhdPath string)
@@ -454,6 +456,9 @@ func (f *fakeFS) addToDir(path string) {
 
 func (f *fakeHost) Unregister(ctx context.Context, name string) error {
 	f.calls = append(f.calls, "unregister "+name)
+	if f.onUnregister != nil {
+		f.onUnregister(name)
+	}
 	if f.unregisterErr != nil {
 		return f.unregisterErr
 	}
