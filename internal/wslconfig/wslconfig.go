@@ -131,16 +131,25 @@ func ParseBool(s string) (bool, bool) {
 
 // NetworkingMode works out which networking mode WSL will use.
 //
-// The rule is WSL's own, and the order matters: a group policy value beats
-// whatever .wslconfig says, and [experimental] is where the key lived before it
+// The rule is WSL's own (WslCoreConfig.cpp, wslpolicies.h at 3.1.0). The
+// DefaultNetworkingMode policy is a DWORD in WSL's NetworkingMode enum, and
+// only a default: it applies when .wslconfig does not set the mode, and wins
+// over .wslconfig only when AllowNetworkingModeUserSetting is 0, and even then
+// not over none. Bridged (2), an unknown number or a value that is not a DWORD
+// leaves the default at NAT. [experimental] is where the key lived before it
 // was promoted to [wsl2], so a machine configured a year ago still has it
-// there. Absent everything, NAT is the default.
+// there.
+//
+// defaultMode and allowUser are the policy values as the collector renders
+// them, DWORDs in decimal; "" when absent. explicit says .wslconfig sets the
+// mode, fromPolicy that the mode WSL uses came from the policy.
 //
 // It lives here, in the parser, because both the doctor's networking check and
 // the proxy command have to answer the same question and must not answer it
 // differently.
-func NetworkingMode(cfgText, policy string) (mode string, explicit bool, fromPolicy bool) {
-	mode = "nat"
+func NetworkingMode(cfgText, defaultMode, allowUser string) (mode string, explicit bool, fromPolicy bool) {
+	policyMode, policySet := PolicyNetworkingMode(defaultMode)
+	mode = policyMode
 	if cfgText != "" {
 		cfg := Parse(cfgText)
 		if v, ok := cfg.Get("wsl2", "networkingMode"); ok {
@@ -149,8 +158,27 @@ func NetworkingMode(cfgText, policy string) (mode string, explicit bool, fromPol
 			mode, explicit = strings.ToLower(strings.TrimSpace(v)), true
 		}
 	}
-	if p := strings.TrimSpace(policy); p != "" {
-		return strings.ToLower(p), true, true
+	if !explicit {
+		return mode, false, policySet
 	}
-	return mode, explicit, false
+	if strings.TrimSpace(allowUser) == "0" && mode != "none" && mode != policyMode {
+		return policyMode, true, true
+	}
+	return mode, true, false
+}
+
+// PolicyNetworkingMode reads a DefaultNetworkingMode policy value. ok is false
+// when it is absent or WSL would ignore it, which leaves the default at NAT.
+func PolicyNetworkingMode(v string) (mode string, ok bool) {
+	switch strings.TrimSpace(v) {
+	case "0":
+		return "none", true
+	case "1":
+		return "nat", true
+	case "3":
+		return "mirrored", true
+	case "4":
+		return "consomme", true
+	}
+	return "nat", false
 }

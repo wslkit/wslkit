@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"golang.org/x/sys/windows/registry"
@@ -242,15 +243,24 @@ func NetworkingMode() (mode string, source string) {
 			cfgText = string(b)
 		}
 	}
-	policy := ""
+	// WSL reads both policies as DWORDs; a value of another type is ignored,
+	// as WSL ignores it.
+	var defaultMode, allowUser string
 	if k, err := registry.OpenKey(registry.LOCAL_MACHINE, `Software\Policies\WSL`, registry.READ); err == nil {
-		policy, _, _ = k.GetStringValue("DefaultNetworkingMode")
+		if v, _, err := k.GetIntegerValue("DefaultNetworkingMode"); err == nil {
+			defaultMode = strconv.FormatUint(v, 10)
+		}
+		if v, _, err := k.GetIntegerValue("AllowNetworkingModeUserSetting"); err == nil {
+			allowUser = strconv.FormatUint(v, 10)
+		}
 		k.Close()
 	}
-	mode, explicit, fromPolicy := wslconfig.NetworkingMode(cfgText, policy)
+	mode, explicit, fromPolicy := wslconfig.NetworkingMode(cfgText, defaultMode, allowUser)
 	switch {
+	case fromPolicy && explicit:
+		return mode, "group policy, which forbids .wslconfig choosing the mode"
 	case fromPolicy:
-		return mode, "group policy, which .wslconfig cannot override"
+		return mode, "group policy"
 	case explicit:
 		return mode, ".wslconfig"
 	default:

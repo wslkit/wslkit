@@ -16,18 +16,22 @@ import (
 
 func All() []probe.Probe { return []probe.Probe{Mirrored{}, MirroredPorts{}, DNS{}} }
 
-// Mode returns the configured networking mode (lower-case) and whether it was
-// set explicitly. Policy DefaultNetworkingMode wins over .wslconfig.
+// Mode returns the networking mode WSL will use (lower-case), whether
+// .wslconfig sets it, and whether the mode came from group policy; see
+// wslconfig.NetworkingMode for WSL's rule.
 func Mode(e *env.Env) (mode string, explicit bool, fromPolicy bool) {
 	cfgText := ""
 	if e.Config.WslConfig.OK() {
 		cfgText = e.Config.WslConfig.Value
 	}
-	policy := ""
+	return wslconfig.NetworkingMode(cfgText, policyValue(e, "DefaultNetworkingMode"), policyValue(e, "AllowNetworkingModeUserSetting"))
+}
+
+func policyValue(e *env.Env, name string) string {
 	if e.Net.Policy.OK() {
-		policy = e.Net.Policy.Value["DefaultNetworkingMode"]
+		return e.Net.Policy.Value[name]
 	}
-	return wslconfig.NetworkingMode(cfgText, policy)
+	return ""
 }
 
 // userModeNATFrom is the first runtime that knows each name of the user-mode
@@ -80,6 +84,10 @@ var (
 	bridgedBack   = wslver.MustParse("2.5.6")
 )
 
+// policyFirewallFixed is the first runtime that keeps a policy-selected
+// mirrored mode when .wslconfig says firewall=false (microsoft/WSL#42163).
+var policyFirewallFixed = wslver.MustParse("3.1.0")
+
 // ---------------------------------------------------------------- NET004
 
 type Mirrored struct{}
@@ -97,15 +105,22 @@ func (p Mirrored) Run(e *env.Env) probe.Result {
 	mode, explicit, fromPolicy := Mode(e)
 	var lines, fails, warns []string
 	src := "default"
-	if explicit {
+	switch {
+	case fromPolicy && explicit:
+		src = "group policy DefaultNetworkingMode; AllowNetworkingModeUserSetting=0 overrides .wslconfig"
+	case fromPolicy:
+		src = "group policy DefaultNetworkingMode"
+	case explicit:
 		src = ".wslconfig"
 	}
-	if fromPolicy {
-		src = "group policy (DefaultNetworkingMode); .wslconfig cannot override it"
-	}
 	lines = append(lines, fmt.Sprintf("networkingMode=%s (%s)", mode, src))
-	if fromPolicy {
-		warns = append(warns, "A policy sets DefaultNetworkingMode; whatever .wslconfig says, WSL uses "+mode)
+	if fromPolicy && explicit {
+		warns = append(warns, "A policy forbids choosing the networking mode (AllowNetworkingModeUserSetting=0), so WSL uses "+mode+" whatever .wslconfig says")
+	}
+	if v := policyValue(e, "DefaultNetworkingMode"); v != "" {
+		if _, ok := wslconfig.PolicyNetworkingMode(v); !ok {
+			warns = append(warns, fmt.Sprintf("group policy DefaultNetworkingMode=%s is not a mode WSL accepts (0 none, 1 nat, 3 mirrored, 4 consomme; bridged is refused), so WSL ignores it", v))
+		}
 	}
 
 	build := 0
@@ -128,6 +143,17 @@ func (p Mirrored) Run(e *env.Env) probe.Result {
 		}
 		if fw.OK() && fw.Value.DisabledByRegistry {
 			warns = append(warns, "Hyper-V firewall is disabled by MpsSvc\\Parameters\\HyperVFirewallDisable")
+		}
+		// Mirrored mode needs the firewall, and before 3.1.0 WSL settled
+		// firewall= before applying the policy's mode, so a policy-selected
+		// mirrored mode with firewall=false fell back to NAT, with a warning
+		// blaming the Windows version (microsoft/WSL#42163).
+		if fromPolicy && firewallSet && !firewallWanted {
+			if rt, ok := runtimeVersion(e); ok && rt.Less(policyFirewallFixed) {
+				fails = append(fails, fmt.Sprintf("group policy selects mirrored mode, but .wslconfig has firewall=false: WSL %s then falls back to NAT, and its warning blames the Windows version (microsoft/WSL#42163). Remove firewall=false, or update to WSL 3.1.0", rt))
+			} else if ok {
+				lines = append(lines, "firewall=false is ignored: mirrored mode needs the Hyper-V firewall, and WSL turns it on")
+			}
 		}
 		if len(e.Net.VPNAdapters()) > 0 {
 			names := adapterNames(e.Net.VPNAdapters())
@@ -180,6 +206,10 @@ func (p Mirrored) Run(e *env.Env) probe.Result {
 		if mode == "bridged" {
 			r.FixID, r.FixHint = "", "set [wsl2] vmSwitch=<an external Hyper-V switch> in .wslconfig (Get-VMSwitch lists them), then wsl --shutdown; or use networkingMode=mirrored or nat"
 			r.Refs = []string{"https://github.com/microsoft/WSL/releases/tag/2.5.6"}
+		}
+		if strings.Contains(fails[0], "#42163") {
+			r.FixID, r.FixHint = "", "remove firewall=false from .wslconfig (the policy's mirrored mode needs the firewall), or wsl --update to 3.1.0; then wsl --shutdown"
+			r.Refs = []string{"https://github.com/microsoft/WSL/pull/42163"}
 		}
 		return r
 	case len(warns) > 0:
