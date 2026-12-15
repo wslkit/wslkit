@@ -333,7 +333,8 @@
       "default": "60000",
       "documented": true,
       "in_source": true,
-      "min_windows_build": 22000
+      "min_windows_build": 22000,
+      "note": "milliseconds the VM may sit idle, with no distribution running, before it shuts down; a negative value keeps it running until wsl --shutdown"
     },
     {
       "section": "wsl2",
@@ -497,8 +498,10 @@
       "section": "general",
       "key": "instanceIdleTimeout",
       "type": "int",
-      "documented": false,
-      "in_source": true
+      "default": "15000",
+      "documented": true,
+      "in_source": true,
+      "note": "milliseconds a distribution may sit idle before it is terminated; -1 never terminates it, which also keeps the VM running. WSL Settings' \"Keep WSL running\" toggle (3.1.0) writes -1"
     }
   ]
 }
