@@ -3,6 +3,8 @@ package perf
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/wslkit/wslkit/internal/env"
 	"github.com/wslkit/wslkit/internal/probe"
@@ -67,10 +69,17 @@ func (p Memory) Run(e *env.Env) probe.Result {
 	if reclaim != "" {
 		detail += "\nautoMemoryReclaim=" + reclaim
 	}
+	keepRunning := keptRunning(cfg)
+	if keepRunning != "" {
+		detail += "\n" + keepRunning
+	}
 
 	if ws.OK() && capBytes > 0 && ws.Value > capBytes*9/10 {
 		r := b.Res(probe.Warn, 0.5, fmt.Sprintf("WSL VM is using %s of its %s cap", human(ws.Value), human(capBytes)))
 		r.Detail = detail + "\nLinux page cache counts against the cap and is not returned to Windows until the VM idles or autoMemoryReclaim runs."
+		if keepRunning != "" {
+			r.Detail += " With the VM kept running it never idles, so only autoMemoryReclaim or wsl --shutdown gives the memory back."
+		}
 		r.FixID, r.FixHint = "wslconfig", "add to .wslconfig: [experimental] autoMemoryReclaim=gradual   or lower [wsl2] memory="
 		r.Refs = []string{"https://github.com/microsoft/WSL/issues/4166"}
 		return r
@@ -84,6 +93,31 @@ func (p Memory) Run(e *env.Env) probe.Result {
 	r := b.Res(probe.OK, 0.4, fmt.Sprintf("VM memory cap %s", human(capBytes)))
 	r.Detail = detail
 	return r
+}
+
+// keptRunning explains a negative idle timeout, which keeps the VM, and the
+// memory it holds, up on purpose: [general] instanceIdleTimeout=-1 is what
+// WSL Settings' "Keep WSL running" toggle writes (WSL 3.1.0,
+// microsoft/WSL#42097); [wsl2] vmIdleTimeout<0 does the same for the VM.
+func keptRunning(cfg *wslconfig.Config) string {
+	if cfg == nil {
+		return ""
+	}
+	negative := func(section, key string) (string, bool) {
+		v, ok := cfg.Get(section, key)
+		if !ok {
+			return "", false
+		}
+		n, err := strconv.Atoi(strings.TrimSpace(v))
+		return v, err == nil && n < 0
+	}
+	if v, ok := negative("general", "instanceIdleTimeout"); ok {
+		return fmt.Sprintf("instanceIdleTimeout=%s: idle distributions are never shut down, so neither is the VM (WSL Settings calls this \"Keep WSL running\"); vmmem stays until wsl --shutdown", v)
+	}
+	if v, ok := negative("wsl2", "vmIdleTimeout"); ok {
+		return fmt.Sprintf("vmIdleTimeout=%s: the VM is never shut down when idle; vmmem stays until wsl --shutdown", v)
+	}
+	return ""
 }
 
 func human(b uint64) string {
