@@ -157,7 +157,7 @@ func TestPlanTrashRefusals(t *testing.T) {
 	// WSL 1 keeps its files directly on NTFS, so there is no single disk to
 	// move aside and the wrapper cannot protect it. Say so rather than
 	// pretending.
-	_, err := PlanTrash(e, reg("Legacy", func(r *Registration) { r.Version = 1 }), false, true)
+	_, err := PlanTrash(e, reg("Legacy", func(r *Registration) { r.Version = 1 }), false, true, "3.1.0")
 	if !errors.Is(err, ErrNotWSL2) {
 		t.Errorf("WSL 1: %v", err)
 	}
@@ -165,10 +165,10 @@ func TestPlanTrashRefusals(t *testing.T) {
 		t.Errorf("the refusal should be honest about what wsl --unregister does: %v", err)
 	}
 
-	if _, err := PlanTrash(e, reg("Gone", func(r *Registration) { r.BasePath = `C:\nowhere` }), false, true); !errors.Is(err, ErrRefused) {
+	if _, err := PlanTrash(e, reg("Gone", func(r *Registration) { r.BasePath = `C:\nowhere` }), false, true, "3.1.0"); !errors.Is(err, ErrRefused) {
 		t.Errorf("a missing disk: %v", err)
 	}
-	if _, err := PlanTrash(e, reg("Ubuntu"), false, false); !errors.Is(err, ErrRefused) {
+	if _, err := PlanTrash(e, reg("Ubuntu"), false, false, "3.1.0"); !errors.Is(err, ErrRefused) {
 		t.Errorf("not knowing whether it runs: %v", err)
 	}
 }
@@ -176,7 +176,7 @@ func TestPlanTrashRefusals(t *testing.T) {
 // The unregister is the point of no return and must be last.
 func TestPlanTrashOrdersTheUnregisterLast(t *testing.T) {
 	e, _, _, _, _ := trashEnv()
-	p, err := PlanTrash(e, reg("Ubuntu"), true, true)
+	p, err := PlanTrash(e, reg("Ubuntu"), true, true, "3.1.0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -580,5 +580,107 @@ func TestTrashLeavesNoFolderWhenUnregisteringFails(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Fatalf("the trash should be empty: %+v", entries)
+	}
+}
+
+// withSiblings adds rootfs\ and temp\ beside Ubuntu's disk, as an in-place
+// import into a folder that already held them leaves it.
+func withSiblings(fsys *fakeFS) {
+	base := `C:\wsl\Ubuntu`
+	for _, n := range []string{"rootfs", "temp"} {
+		p := base + `\` + n
+		fsys.files[p] = fakeFile{}
+		fsys.dirs[base] = append(fsys.dirs[base], DirEntry{Path: p, IsDir: true})
+	}
+}
+
+// Measured on WSL 3.0.5: unregistering a distribution imported in place into
+// a folder holding rootfs\ and temp\ deleted both, through disk trash too
+// (#146, microsoft/WSL#42208). They are renamed out of its way for the
+// unregister and given their names back after it.
+func TestTrashKeepsRootfsAndTempFromAnOlderWSL(t *testing.T) {
+	e, fsys, _, host, _ := trashEnv()
+	withSiblings(fsys)
+	var during []string
+	host.onUnregister = func(string) {
+		for _, n := range []string{"rootfs", "temp"} {
+			if fsys.Exists(`C:\wsl\Ubuntu\` + n) {
+				during = append(during, n)
+			}
+		}
+	}
+	if _, err := Trash(context.Background(), e, reg("Ubuntu"), trashRoot, TrashOptions{Runtime: "3.0.5.0"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(during) != 0 {
+		t.Errorf("still in WSL's way during the unregister: %v", during)
+	}
+	for _, n := range []string{"rootfs", "temp"} {
+		if !fsys.Exists(`C:\wsl\Ubuntu\` + n) {
+			t.Errorf("%s did not get its name back: %v", n, fsys.renames)
+		}
+		if fsys.Exists(`C:\wsl\Ubuntu\` + n + `.wslkit-kept-Ubuntu`) {
+			t.Errorf("%s left behind under its temporary name", n)
+		}
+	}
+}
+
+// From 3.1.0 WSL leaves them alone, so wslkit does too.
+func TestTrashLeavesRootfsAndTempAloneOnWSL31(t *testing.T) {
+	e, fsys, _, _, _ := trashEnv()
+	withSiblings(fsys)
+	if _, err := Trash(context.Background(), e, reg("Ubuntu"), trashRoot, TrashOptions{Runtime: "3.1.0.0"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range fsys.renames {
+		if strings.Contains(r, "rootfs") || strings.Contains(r, "temp") {
+			t.Errorf("renamed on 3.1.0: %s", r)
+		}
+	}
+}
+
+// An unregister that fails leaves everything where it was, the folders too.
+func TestTrashPutsTheFoldersBackWhenUnregisterFails(t *testing.T) {
+	e, fsys, _, host, _ := trashEnv()
+	withSiblings(fsys)
+	host.unregisterErr = errors.New("wsl failed")
+	if _, err := Trash(context.Background(), e, reg("Ubuntu"), trashRoot, TrashOptions{Runtime: "3.0.5"}, nil); err == nil {
+		t.Fatal("the unregister failed and Trash said nothing")
+	}
+	for _, p := range []string{`C:\wsl\Ubuntu\rootfs`, `C:\wsl\Ubuntu\temp`, `C:\wsl\Ubuntu\ext4.vhdx`} {
+		if !fsys.Exists(p) {
+			t.Errorf("%s is not back: %v", p, fsys.renames)
+		}
+	}
+}
+
+func TestPlanTrashSaysTheFoldersAreMovedAside(t *testing.T) {
+	e, fsys, _, _, _ := trashEnv()
+	withSiblings(fsys)
+	for runtime, want := range map[string]bool{"3.0.5.0": true, "": true, "unknown": true, "3.1.0.0": false} {
+		p, err := PlanTrash(e, reg("Ubuntu"), false, true, runtime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := false
+		for _, s := range p.Steps {
+			if strings.Contains(s.Description, `rootfs\ and temp\ aside`) {
+				got = s.Undoable
+			}
+		}
+		if got != want {
+			t.Errorf("%q: mentioned %v, want %v: %+v", runtime, got, want, p.Steps)
+		}
+		if err := p.Valid(); err != nil {
+			t.Errorf("%q: %v", runtime, err)
+		}
+	}
+}
+
+func TestUnregisterDeletesSiblings(t *testing.T) {
+	for v, want := range map[string]bool{"": true, "unknown": true, "2.7.14.0": true, "3.0.5.0": true, "3.1.0.0": false, "3.1.2": false} {
+		if got := UnregisterDeletesSiblings(v); got != want {
+			t.Errorf("%q: %v, want %v", v, got, want)
+		}
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/wslkit/wslkit/internal/wslver"
 )
 
 // `wsl --unregister` deletes the disk along with the registration, has no
@@ -81,7 +83,7 @@ var (
 )
 
 // PlanTrash describes moving a distribution to the trash.
-func PlanTrash(e Env, r Registration, running bool, runningKnown bool) (Plan, error) {
+func PlanTrash(e Env, r Registration, running bool, runningKnown bool, runtime string) (Plan, error) {
 	p := Plan{Subject: r.Name, SubjectKey: "distribution"}
 	if r.Version != 2 {
 		// A WSL 1 distribution keeps its files directly on NTFS. There is
@@ -100,6 +102,9 @@ func PlanTrash(e Env, r Registration, running bool, runningKnown bool) (Plan, er
 		p.Add("stop %s and wait for its disk", r.Name)
 	}
 	p.AddUndoable("move the disk of %s into the trash", r.Name)
+	if kept := SiblingsAtRisk(e, r, runtime); len(kept) > 0 {
+		p.AddUndoable("move %s aside while WSL unregisters, then back: WSL before 3.1.0 deletes them beside the disk (microsoft/WSL#42208)", strings.Join(kept, " and "))
+	}
 	p.AddIrreversible("unregister %s, which now has no disk left to delete", r.Name)
 	p.Warn("the distribution is unregistered, and comes back with wslkit disk undelete "+r.Name,
 		"nothing inside it is deleted; the disk is moved, not removed")
@@ -114,6 +119,10 @@ type TrashOptions struct {
 	Shutdown bool
 	// UnlockTimeout is how long to wait for the disk. Zero means the default.
 	UnlockTimeout time.Duration
+	// Runtime is the installed WSL version. Before 3.1.0 unregistering also
+	// deletes rootfs\ and temp\ beside the disk, so those are moved aside
+	// for it. Empty means unknown, which is treated as before 3.1.0.
+	Runtime string
 }
 
 // Trash moves a distribution out of WSL without destroying it.
@@ -197,6 +206,20 @@ func Trash(ctx context.Context, e Env, r Registration, trashRoot string, o Trash
 	}
 	entry.Manifest = man
 
+	// Before 3.1.0 the unregister also deletes rootfs\ and temp\ beside the
+	// disk, which in a folder imported in place can be anyone's. A rename in
+	// the same folder takes them out of its way and costs nothing.
+	aside, err := moveSiblingsAside(e, r, o.Runtime, &undo, pr)
+	if err != nil {
+		uerr := undo.Unwind()
+		_ = e.FS.Remove(joinWindows(entry.Dir, ManifestName))
+		cleanDir()
+		if uerr != nil {
+			return entry, errors.Join(err, fmt.Errorf("and putting things back did not complete: %w", uerr))
+		}
+		return entry, err
+	}
+
 	pr.Step(fmt.Sprintf("unregister %s", r.Name))
 	if err := e.Host.Unregister(ctx, r.Name); err != nil {
 		// The registration still points at where the disk was, so putting
@@ -209,7 +232,95 @@ func Trash(ctx context.Context, e Env, r Registration, trashRoot string, o Trash
 		}
 		return entry, err
 	}
+
+	// The distribution is gone and its disk is in the trash; what is left is
+	// only to give the folders back their names.
+	var notBack []error
+	for _, s := range aside {
+		if err := e.FS.Rename(s.tmp, s.path); err != nil {
+			notBack = append(notBack, fmt.Errorf("%s is trashed, but %s is still at %s: rename it back: %w", r.Name, s.path, s.tmp, err))
+		}
+	}
+	if len(notBack) > 0 {
+		return entry, errors.Join(notBack...)
+	}
 	return entry, nil
+}
+
+// unregisterKeepsSiblings is the first WSL whose unregister of a WSL 2
+// distribution leaves rootfs\ and temp\ beside its disk alone
+// (microsoft/WSL#42208). Measured on 3.0.5: an in-place import into a folder
+// holding both, unregistered, took both with it, through wslkit disk trash
+// too.
+var unregisterKeepsSiblings = wslver.MustParse("3.1.0")
+
+// siblingNames are the directories WSL 1 keeps beside its registration,
+// which an older WSL deletes on every unregister.
+var siblingNames = []string{"rootfs", "temp"}
+
+// UnregisterDeletesSiblings says whether this WSL's unregister deletes
+// rootfs\ and temp\ beside a WSL 2 disk. A version that cannot be read is
+// taken to, since the cost of being wrong is someone's files.
+func UnregisterDeletesSiblings(runtime string) bool {
+	v, err := wslver.Parse(runtime)
+	if err != nil || v.IsZero() {
+		return true
+	}
+	return v.Less(unregisterKeepsSiblings)
+}
+
+// SiblingsAtRisk lists, as rootfs\ and temp\, the directories beside r's disk
+// that unregistering r on this runtime would delete.
+func SiblingsAtRisk(e Env, r Registration, runtime string) []string {
+	if !UnregisterDeletesSiblings(runtime) {
+		return nil
+	}
+	var out []string
+	for _, n := range siblingNames {
+		if e.FS.Exists(joinWindows(r.Base(), n)) {
+			out = append(out, n+`\`)
+		}
+	}
+	return out
+}
+
+type movedAside struct{ path, tmp string }
+
+// moveSiblingsAside renames each directory SiblingsAtRisk names to a name
+// WSL does not touch, in the same folder.
+func moveSiblingsAside(e Env, r Registration, runtime string, undo *UndoStack, pr Progress) ([]movedAside, error) {
+	if !UnregisterDeletesSiblings(runtime) {
+		return nil, nil
+	}
+	var out []movedAside
+	for _, n := range siblingNames {
+		path := joinWindows(r.Base(), n)
+		if !e.FS.Exists(path) {
+			continue
+		}
+		tmp := ""
+		for i := 0; i < 100; i++ {
+			c := fmt.Sprintf("%s.wslkit-kept-%s", path, strings.Trim(r.GUID, "{}"))
+			if i > 0 {
+				c = fmt.Sprintf("%s-%d", c, i)
+			}
+			if !e.FS.Exists(c) {
+				tmp = c
+				break
+			}
+		}
+		if tmp == "" {
+			return out, fmt.Errorf("%w: no free name beside %s to move it aside to", ErrRefused, path)
+		}
+		pr.Step(fmt.Sprintf("move %s aside: WSL before 3.1.0 deletes it on unregister", path))
+		if err := e.FS.Rename(path, tmp); err != nil {
+			return out, fmt.Errorf("disk: %s must be moved aside before unregistering, or this WSL deletes it: %w", path, err)
+		}
+		from, to := path, tmp
+		undo.Push("move "+from+" back", func() error { return e.FS.Rename(to, from) })
+		out = append(out, movedAside{path: path, tmp: tmp})
+	}
+	return out, nil
 }
 
 // readFullRegistration re-reads every value, since the listing only carries the

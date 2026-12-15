@@ -388,6 +388,14 @@ wslkit disk trash --purge --older-than 30d     free the space for good
 the disk to `%LOCALAPPDATA%\wslkit\trash`, and only then unregisters, so WSL
 finds nothing left to delete.
 
+Before WSL 3.1.0 the unregister also deletes any `rootfs\` and `temp\` folder
+beside the disk, whatever is in them (microsoft/WSL#42208). That bites a
+distribution imported in place into a folder that already held one: measured on
+3.0.5, both went, through `trash` too. So on those versions `trash` renames them
+aside in the same folder for the unregister and gives them their names back
+after it, and `--dry-run` says so. A plain `wsl --unregister` on those versions
+still deletes them.
+
 `undelete` imports the disk where it lies and puts back the default user, the
 flags, and its place as the default distribution. Those last are stored outside
 the distribution's own registry key and would otherwise be lost.
