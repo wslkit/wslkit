@@ -143,7 +143,7 @@ func Diagnostic(e Event) bool {
 	case "VerboseLog", "LxssVerboseLog":
 		// Only the ones carrying a failure, with the exception's own text.
 		m := e.Get("message") + e.Get("Message")
-		return strings.Contains(m, "Exception(") && !(strings.Contains(m, "HandleIO.cpp") && strings.Contains(m, "80070006"))
+		return strings.Contains(m, "Exception(") && (!strings.Contains(m, "HandleIO.cpp") || !strings.Contains(m, "80070006"))
 	}
 	return false
 }

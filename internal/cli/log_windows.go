@@ -95,7 +95,7 @@ func (a *App) logTrace(args []string) int {
 		fmt.Fprintf(a.Stderr, "error: %v\n", err)
 		return ExitCollector
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
