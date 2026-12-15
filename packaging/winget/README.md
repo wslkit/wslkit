@@ -18,7 +18,7 @@ only manifests, and this one also holds this README, so copy them out first.
 From the repository root, in PowerShell:
 
 ```powershell
-$v = "0.4.0"; $d = "$env:TEMP\wslkit-winget\$v"
+$v = "0.5.0"; $d = "$env:TEMP\wslkit-winget\$v"
 New-Item -ItemType Directory -Force $d | Out-Null
 Copy-Item packaging\winget\*.yaml $d
 winget validate --manifest $d
