@@ -42,6 +42,7 @@ end on a machine with WSL 2: `wslkit agent install -d <distro>`, `wslkit agent s
 | `internal/render`, `internal/redact` | human, JSON, report output | anywhere |
 | `internal/data/files/*.json` | compat matrix, error dictionary, `.wslconfig` and `wsl.conf` key tables, disk-cache and file-watcher tables; CI refreshes `latest_stable` weekly | anywhere |
 | `tools/gen-errors`, `tools/gen-wslconfig-keys` | regenerate the source-derived parts of `errors.json` and `wslconfig-keys.json` from a microsoft/WSL checkout: `go run ./tools/gen-errors -wsl <dir>` | anywhere |
+| `tools/wsl-drift` | report where a microsoft/WSL checkout no longer matches the curated tables: new or vanished keys, enum values, defaults, error names. Changes nothing; the weekly `data-refresh` job turns its report into an issue: `go run ./tools/wsl-drift -wsl <dir>` | anywhere |
 | `testdata/snapshots/<case>/` | one real environment per bug class, plus `expected.json` | anywhere |
 | `docs/decisions/` | ADRs, including the Phase 0 spike results | |
 
