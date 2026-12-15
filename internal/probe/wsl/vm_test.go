@@ -50,6 +50,11 @@ func TestNestedJudgement(t *testing.T) {
 		{"the October update on AMD (microsoft/WSL#41917)", 26200, 9711, "amd64", "", "", amdNoKVM, probe.Warn, "26200.9711 on an AMD processor"},
 		{"Intel on the same build is not that", 26200, 9711, "amd64", "", "", env.VMFacts{CPUVendor: "GenuineIntel"}, probe.Warn, "did not get it: no vmx/svm"},
 		{"AMD before the update is not that", 26100, 9600, "amd64", "", "", amdNoKVM, probe.Warn, "did not get it: no vmx/svm"},
+		// #134: KB5127936 (.9818) fixes it on 25H2/26H2; 24H2 has no fix yet.
+		{"25H2 with KB5127936 is not that", 26200, 9818, "amd64", "", "", amdNoKVM, probe.Warn, "did not get it: no vmx/svm"},
+		{"26H2 on the December update is not that", 26300, 10248, "amd64", "", "", amdNoKVM, probe.Warn, "did not get it: no vmx/svm"},
+		{"25H2 on the bad preview is still that", 26200, 9725, "amd64", "", "", amdNoKVM, probe.Warn, "26200.9725 on an AMD processor"},
+		{"24H2 has no fix yet", 26100, 10248, "amd64", "", "", amdNoKVM, probe.Warn, "26100.10248 on an AMD processor"},
 	} {
 		e := vmEnv(tc.build, tc.ubr, tc.wslconfig, tc.v)
 		e.Host.Arch = tc.arch
@@ -67,6 +72,17 @@ func TestNestedOctoberUpdateNamesTheIssue(t *testing.T) {
 	r := (Nested{}).Run(vmEnv(26100, 9711, "", env.VMFacts{CPUVendor: "AuthenticAMD"}))
 	if len(r.Refs) == 0 || r.Refs[0] != "https://github.com/microsoft/WSL/issues/41917" || !strings.Contains(r.Detail, "KB5127648") {
 		t.Errorf("refs %v, detail %q", r.Refs, r.Detail)
+	}
+}
+
+// #134: the hint names the fix where there is one, and only there.
+func TestNestedOctoberUpdateHint(t *testing.T) {
+	amd := env.VMFacts{CPUVendor: "AuthenticAMD"}
+	if r := (Nested{}).Run(vmEnv(26200, 9711, "", amd)); !strings.Contains(r.FixHint, "KB5127936") || strings.Contains(r.FixHint, "no Windows update") {
+		t.Errorf("25H2: hint %q", r.FixHint)
+	}
+	if r := (Nested{}).Run(vmEnv(26100, 9711, "", amd)); !strings.Contains(r.FixHint, "no Windows update for 24H2") {
+		t.Errorf("24H2: hint %q", r.FixHint)
 	}
 }
 

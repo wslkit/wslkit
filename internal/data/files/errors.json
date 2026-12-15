@@ -648,7 +648,7 @@
             "https://github.com/microsoft/WSL/issues/41917",
             "https://github.com/microsoft/WSL/pull/41942"
           ],
-          "summary": "\"Failed to detect nested virtualization support, error: ERROR_INVALID_DATA\" at start (WSL 3.0.4 and later; earlier runtimes say nothing): the October 2026 cumulative update (KB5127648, builds ending .9711) breaks the processor capability query on AMD hosts, so WSL starts without nested virtualization and the guest has no /dev/kvm. The fix has to come from Windows; the distribution itself is fine"
+          "summary": "\"Failed to detect nested virtualization support, error: ERROR_INVALID_DATA\" at start (WSL 3.0.4 and later; earlier runtimes say nothing): the October 2026 cumulative update (KB5127648, builds ending .9711) breaks the processor capability query on AMD hosts, so WSL starts without nested virtualization and the guest has no /dev/kvm. The fix comes from Windows: KB5127936 (builds ending .9818) or any later cumulative update on 25H2/26H2; none is named yet for 24H2 (26100). The distribution itself is fine"
         }
       ],
       "desc": "The data is invalid.",
