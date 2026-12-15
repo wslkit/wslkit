@@ -30,7 +30,7 @@ var (
 	// A slash path ending in a code: Wsl/Service/E_UNEXPECTED or Wsl/InstallDistro/0x80070005
 	rePath = regexp.MustCompile(`\b(Wsl(?:/[A-Za-z][A-Za-z0-9]*)*)/((?:0x[0-9A-Fa-f]{1,8})|[A-Z][A-Z0-9_]+)\b`)
 	reHex  = regexp.MustCompile(`\b0[xX]([0-9A-Fa-f]{1,8})\b`)
-	reName = regexp.MustCompile(`\b((?:WSL|HCS|HNS|E|ERROR|REGDB|CO|RPC|TYPE|DISP|CLASS|MK|OLE|STG|INPLACE|ENUM|VIEW|DATA|DV|DRAGDROP|CACHE|OLEOBJ|CLIENTSITE|CONVERT10|CLIPBRD|WSLC)_E_[A-Z0-9_]+|E_[A-Z0-9_]+)\b`)
+	reName = regexp.MustCompile(`\b((?:WSL|HCS|HNS|E|ERROR|REGDB|CO|RPC|TYPE|DISP|CLASS|MK|OLE|STG|INPLACE|ENUM|VIEW|DATA|DV|DRAGDROP|CACHE|OLEOBJ|CLIENTSITE|CONVERT10|CLIPBRD|WSLC)_E_[A-Z0-9_]+|E_[A-Z0-9_]+|ERROR_[A-Z0-9_]+)\b`)
 	reExit = regexp.MustCompile(`\b4294967295\b`)
 )
 

@@ -1,6 +1,6 @@
 // gen-errors regenerates the machine-derived parts of internal/data/files/errors.json
 // from a microsoft/WSL source checkout: the Context enum (bit order) and the
-// names in g_commonErrors. Hand-curated parts (segments, codes, exit_codes) are
+// names in g_commonErrors. Hand-curated parts (segments, codes, exit_codes, messages) are
 // preserved from the existing file.
 //
 //	go run ./tools/gen-errors -wsl /path/to/WSL -out internal/data/files/errors.json
@@ -97,14 +97,18 @@ func run(wsl, out string) error {
 		}
 	}
 	// Stable key order for readable diffs.
-	order := []string{"schema", "updated", "source_commit", "contexts", "code_names", "segments", "codes", "exit_codes"}
+	// Keys outside this list would be dropped, so a new curated section must
+	// be added here too.
+	var order []string
+	for _, k := range []string{"schema", "updated", "source_commit", "contexts", "code_names", "segments", "codes", "exit_codes", "messages"} {
+		if _, ok := doc[k]; ok {
+			order = append(order, k)
+		}
+	}
 	var sb strings.Builder
 	sb.WriteString("{\n")
 	for i, k := range order {
-		v, ok := doc[k]
-		if !ok {
-			continue
-		}
+		v := doc[k]
 		var pretty bytes.Buffer
 		if err := json.Indent(&pretty, v, "  ", "  "); err != nil {
 			return err

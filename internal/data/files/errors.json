@@ -1023,5 +1023,122 @@
         "https://github.com/microsoft/WSL/issues/5092"
       ]
     }
-  }
+  },
+  "messages": [
+    {
+      "id": "MessageNatNetworkDockerCollision",
+      "text": "WSL's NAT network ({}) conflicts with docker's default network",
+      "since": "3.0.5",
+      "summary": "The NAT subnet Windows handed WSL overlaps Docker's default bridge network, 172.17.0.0/16, which breaks container networking. WSL asks for another subnet, up to 5 times; seeing this once is harmless. If it keeps happening, move Docker's bridge with \"bip\" in its daemon.json, or check which other networks hold the ranges Windows picks from.",
+      "probes": [
+        "NET004"
+      ],
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42036"
+      ]
+    },
+    {
+      "id": "MessageWindowsInstallerBusy",
+      "text": "WSL installation is blocked because Windows Installer is busy. Wait for other software installations to finish, then retry.",
+      "since": "3.0.5",
+      "summary": "Another MSI installation is running (Windows Installer error 1618), so WSL's own install or update has to wait. Let it finish, or find it with Get-Process msiexec, then retry. Before 3.0.5 WSL reported this as a corrupt installation.",
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42060",
+        "https://github.com/microsoft/WSL/issues/42056"
+      ]
+    },
+    {
+      "id": "MessageDistributionTerminationTimeout",
+      "text": "Timed out waiting for distribution process {} to exit after {} ms. Continuing without confirming that the distribution has stopped.",
+      "since": "3.0.5",
+      "summary": "A distribution was terminated, but its init did not exit within the distribution start timeout. WSL carries on rather than block every other distribution. Something in that distribution is hanging at shutdown, often a stuck mount or a process ignoring SIGTERM. If its next start fails to mount its disk, wsl --shutdown clears it.",
+      "probes": [
+        "WSL004",
+        "DSK004"
+      ],
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/41669"
+      ]
+    },
+    {
+      "id": "MessageGitHubRateLimitedFallback",
+      "text": "The GitHub API rate limit was reached. Checking for updates using Windows Update.",
+      "since": "3.1.0",
+      "summary": "wsl --update hit GitHub's rate limit for unauthenticated requests and is updating through Windows Update instead. That needs elevation, so unless the console is already elevated a UAC prompt follows.",
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42244"
+      ]
+    },
+    {
+      "id": "MessageGitHubRateLimited",
+      "text": "The GitHub API rate limit was reached. Try again later.",
+      "since": "3.1.0",
+      "summary": "wsl --update hit GitHub's rate limit (WSL_E_GITHUB_RATE_LIMITED), and either it was a --pre-release update, which has no fallback, or the Windows Update fallback failed too. The limit resets within an hour; or update without --pre-release.",
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42244",
+        "https://github.com/microsoft/WSL/pull/42402"
+      ]
+    },
+    {
+      "id": "MessageMemoryPageSizeSmallNotSupported",
+      "text": "experimental.memoryPageSize=small is not supported on this version of Windows; falling back to medium.",
+      "since": "3.1.0",
+      "summary": "small memory pages need Windows 26100 or later, or 19045.3393+, 20348.1970+ or 22000.2360+. On this build WSL uses medium (2 MiB pages), which can make vmmem larger. Install the latest cumulative update, or remove the line to silence this.",
+      "probes": [
+        "WSL005",
+        "HST004"
+      ],
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42110"
+      ]
+    },
+    {
+      "id": "MessageInvalidDistribution",
+      "text": "Found invalid distribution registration '{}', {}.",
+      "since": "3.1.0",
+      "summary": "A distribution's registration under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss cannot be read: its name is too long or its configuration is broken. WSL 3.1.0 skips it; before 3.1.0 the same registration crashed the WSL service on every listing.",
+      "probes": [
+        "WSL004"
+      ],
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42141"
+      ]
+    },
+    {
+      "id": "MessageProxyLocalhostSettingsDropped",
+      "text": "A localhost proxy configuration was detected but not mirrored into WSL. This proxy address is not supported by the current networking configuration.",
+      "since": "3.1.0",
+      "summary": "Windows uses a proxy on localhost, and in this networking mode the distribution cannot reach the host's loopback, so autoProxy leaves it out. Mirrored mode passes it through, and so does consomme with localhost forwarding when the proxy is on 127.0.0.1. In NAT mode wslkit proxy rewrites the address to the host's NAT gateway (see docs/proxy.md).",
+      "refs": [
+        "https://github.com/microsoft/WSL/pull/42196"
+      ]
+    },
+    {
+      "id": "MessageProxyLocalhostSettingsDroppedNat",
+      "text": "A localhost proxy configuration was detected but not mirrored into WSL. WSL in NAT mode does not support localhost proxies.",
+      "until": "3.1.0",
+      "summary": "Windows uses a proxy on localhost, and in NAT mode the distribution cannot reach the host's loopback, so autoProxy leaves it out. Mirrored mode passes it through. In NAT mode wslkit proxy rewrites the address to the host's NAT gateway (see docs/proxy.md)."
+    },
+    {
+      "id": "MessageNestedVirtualizationNotSupported",
+      "text": "Nested virtualization is not supported on this machine.",
+      "summary": "WSL was asked for nested virtualization (the default on Windows 11 amd64) but the host cannot provide it, so the VM starts without /dev/kvm.",
+      "probes": [
+        "KVM001",
+        "HST003"
+      ]
+    },
+    {
+      "id": "MessageNestedVirtualizationDetectionFailed",
+      "text": "Failed to detect nested virtualization support, error: {}",
+      "since": "3.0.4",
+      "summary": "WSL could not ask the host whether it supports nested virtualization, so the VM starts without it. With ERROR_INVALID_DATA on an AMD host this is the October 2026 Windows update (KB5127648), and the error code's known causes say more.",
+      "probes": [
+        "KVM001"
+      ],
+      "refs": [
+        "https://github.com/microsoft/WSL/issues/41917"
+      ]
+    }
+  ]
 }

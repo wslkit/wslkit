@@ -104,6 +104,25 @@ func errorsPage(e *data.Errors) page {
 		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", name, cell(c.Desc), probeList(c.Probes))
 	}
 
+	if len(e.Messages) > 0 {
+		b.WriteString("\n## Messages wsl.exe prints\n\n")
+		b.WriteString("Many of these carry no error code. `doctor explain` recognises them in pasted\n")
+		b.WriteString("text, with WSL's values (`{}` below) filled in.\n\n")
+		b.WriteString("| Message | WSL | Means | Explained by |\n|---|---|---|---|\n")
+		for _, m := range e.Messages {
+			when := "-"
+			switch {
+			case m.Since != "" && m.Until != "":
+				when = m.Since + " up to " + m.Until
+			case m.Since != "":
+				when = m.Since + "+"
+			case m.Until != "":
+				when = "before " + m.Until
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", cell("\""+m.Text+"\""), when, cell(m.Summary), probeList(m.Probes))
+		}
+	}
+
 	b.WriteString("\n## Where an error came from\n\n")
 	b.WriteString("The middle part of `Wsl/Service/E_UNEXPECTED` is the context: the part of\n")
 	b.WriteString("WSL that failed. It narrows the search more than the code does.\n\n")

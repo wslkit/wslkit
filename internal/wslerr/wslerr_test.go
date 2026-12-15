@@ -21,6 +21,7 @@ func TestParse(t *testing.T) {
 		{"0x80370102", nil, "0x80370102", 0x80370102, false},
 		{"The virtual machine could not be started because a required feature is not installed. Error: 0x80370102", nil, "0x80370102", 0x80370102, false},
 		{"HCS_E_SERVICE_NOT_AVAILABLE", nil, "HCS_E_SERVICE_NOT_AVAILABLE", 0, false},
+		{"Failed to detect nested virtualization support, error: ERROR_INVALID_DATA", nil, "ERROR_INVALID_DATA", 0, false},
 		{"Wsl/WSL_E_DEFAULT_DISTRO_NOT_FOUND", []string{"Wsl"}, "WSL_E_DEFAULT_DISTRO_NOT_FOUND", 0, false},
 		{"process exited with code 4294967295", nil, "4294967295", 0xFFFFFFFF, true},
 	}
