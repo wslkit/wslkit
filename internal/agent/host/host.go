@@ -90,6 +90,10 @@ type Daemon struct {
 	Logger  *log.Logger
 	// StatusFile, when non-empty, receives Status snapshots.
 	StatusFile string
+	// ConfigFile, when non-empty, is where Config came from: it is read again
+	// when it changes, so `wslkit sock enable` takes effect without a restart.
+	ConfigFile string
+	cfgStamp   time.Time
 
 	mu       sync.Mutex
 	wmu      sync.Mutex // serialises status-file writes
@@ -217,20 +221,21 @@ func (d *Daemon) handle(ctx context.Context, c net.Conn) {
 }
 
 func (d *Daemon) open(ctx context.Context, s *session, req *mux.OpenRequest) {
-	if !d.Config.Allowed(req.Target) {
+	cfg := d.config()
+	if !cfg.Allowed(req.Target) {
 		s.refused.Add(1)
 		d.Logger.Printf("guest %q: refused open of %s (not in allow list)", s.distro, req.Target)
 		_ = req.Reject("target not allowed by the Windows-side wslkit configuration")
 		d.writeStatus()
 		return
 	}
-	toTarget, fromTarget, ok := filter.New(d.Config.FilterFor(req.Target))
+	toTarget, fromTarget, ok := filter.New(cfg.FilterFor(req.Target))
 	if !ok {
 		_ = req.Reject("unknown filter configured for target")
 		return
 	}
 	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	remote, err := d.Dial(dctx, req.Target)
+	remote, err := d.Dial(config.WithPeer(dctx, s.distro), req.Target)
 	cancel()
 	if err != nil {
 		s.refused.Add(1)
@@ -326,4 +331,30 @@ func orDash(s string) string {
 		return "-"
 	}
 	return s
+}
+
+// config returns the allow list, reading ConfigFile again when its
+// modification time has changed. A file that cannot be read or parsed keeps
+// the previous configuration, with a log line.
+func (d *Daemon) config() config.Host {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.ConfigFile == "" {
+		return d.Config
+	}
+	fi, err := os.Stat(d.ConfigFile)
+	if err != nil || fi.ModTime().Equal(d.cfgStamp) {
+		return d.Config
+	}
+	cfg, err := config.LoadHost(d.ConfigFile)
+	if err != nil {
+		d.Logger.Printf("keeping the previous allow list: %v", err)
+		return d.Config
+	}
+	if !d.cfgStamp.IsZero() {
+		d.Logger.Printf("reloaded %s (%d allowed target(s))", d.ConfigFile, len(cfg.Allow))
+	}
+	d.cfgStamp = fi.ModTime()
+	d.Config = cfg
+	return cfg
 }

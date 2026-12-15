@@ -3,6 +3,7 @@
 package config
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +22,7 @@ const (
 	SchemeTCP    = "tcp"    // tcp:host:port (Windows side only, must be allow-listed)
 	SchemeAssuan = "assuan" // assuan:<path to gpg4win socket file> (port + nonce)
 	SchemeUnix   = "unix"   // unix:/path (guest side)
+	SchemeToast  = "toast"  // toast:<sender> (Windows side: the daemon shows notifications itself)
 )
 
 // Host is %LOCALAPPDATA%\wslkit\agent\host.json.
@@ -71,6 +73,10 @@ func ParseTarget(t string) (scheme, rest string, err error) {
 	case SchemeUnix:
 		if !strings.HasPrefix(rest, "/") {
 			return "", "", fmt.Errorf("unix target needs an absolute path: %q", t)
+		}
+	case SchemeToast:
+		if rest != ToastSender {
+			return "", "", fmt.Errorf("toast target must be toast:%s: %q", ToastSender, t)
 		}
 	default:
 		return "", "", fmt.Errorf("unknown target scheme %q", scheme)
@@ -205,3 +211,21 @@ const (
 	GuestRunDir    = "/run/wslkit"
 	GuestUnit      = "/etc/systemd/system/wslkit-agent.service"
 )
+
+// ToastSender names the one toast target. It is also the sender's
+// AppUserModelID suffix on Windows.
+const ToastSender = "wslkit"
+
+type peerKey struct{}
+
+// WithPeer records the guest distribution a target is opened for, so an
+// in-process target (toast:) can say where a notification came from.
+func WithPeer(ctx context.Context, distro string) context.Context {
+	return context.WithValue(ctx, peerKey{}, distro)
+}
+
+// Peer is the distribution WithPeer recorded, or "".
+func Peer(ctx context.Context) string {
+	s, _ := ctx.Value(peerKey{}).(string)
+	return s
+}

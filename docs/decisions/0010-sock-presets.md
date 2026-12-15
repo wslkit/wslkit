@@ -42,3 +42,34 @@ came back, with the daemon reporting one opened stream.
   reopened, and a user who sets it elsewhere wins.
 - `ssh-agent` and `gpg-agent-ssh` both claim `SSH_AUTH_SOCK`; enabling both is
   allowed but the last file wins, so the preset notes say to pick one.
+
+## Amendment, 2026-12-15: the `notify` preset
+
+Planned in the research (§1) and left out of the first four without a word;
+#29 found the gap. It still runs guest-client to Windows-service, but two
+pieces are new:
+
+- **A guest-side server.** A notification is a D-Bus method call, not a
+  socket a client connects to, so a relay alone cannot carry it.
+  `wslkit-agent notify` owns `org.freedesktop.Notifications` on the user's
+  session bus, started by a D-Bus activation file the preset installs in
+  `/usr/local/share/dbus-1/services` (searched before `/usr/share`, never
+  written by a package). It speaks the minimal D-Bus in `internal/dbus`:
+  SASL EXTERNAL, Hello, RequestName, calls, replies, signals. No new module
+  (ADR 0001). Each notification goes as one JSON line over the preset's
+  AF_UNIX socket and the existing relay.
+- **An in-process Windows target.** `toast:wslkit` is not dialed; the daemon
+  serves the stream itself and posts each line as a toast through WinRT
+  (`internal/winapi/toast`, plain calls into `combase.dll`). An unpackaged
+  process can post toasts once its AppUserModelID has a `DisplayName` under
+  `HKCU\Software\Classes\AppUserModelId` (spike: `spikes/toast`), so no
+  shortcut, package or admin rights are needed.
+
+Only text crosses: icons, images, sounds and actions are dropped, and the
+server advertises only the `body` capability. Presets gained `Files`
+(installed on enable, removed on disable), `Needs` (an agent capability,
+checked with `wslkit-agent -caps`, which agents before this change reject)
+and `Cleanup`.
+
+The daemon now reads `host.json` again when it changes. Before, a preset
+enabled while the daemon ran was refused until a restart, and nothing said so.

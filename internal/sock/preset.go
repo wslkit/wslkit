@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/wslkit/wslkit/internal/agent/config"
+	"github.com/wslkit/wslkit/internal/notify"
 )
 
 // Preset is one bridged service.
@@ -28,6 +29,13 @@ type Preset struct {
 	Filter string
 	// Notes are printed after enabling.
 	Notes []string
+	// Files are installed in the guest (path to content), mode 0644, and
+	// removed again on disable.
+	Files map[string]string
+	// Needs is an agent capability (wslkit-agent -caps) the preset relies on.
+	Needs string
+	// Cleanup is a shell command run as root on disable, after the files go.
+	Cleanup string
 }
 
 // All presets, in listing order.
@@ -67,6 +75,21 @@ var All = []Preset{
 		Name: "gpg-agent-extra",
 		Desc: "use the Windows gpg-agent restricted (extra) socket, for forwarding",
 		Unix: "%r/gnupg/S.gpg-agent.extra",
+	},
+	{
+		Name:   "notify",
+		Desc:   "show Linux desktop notifications (notify-send) as Windows toasts",
+		Target: config.SchemeToast + ":" + config.ToastSender,
+		Unix:   "%r/wslkit/notify.sock",
+		Files:  map[string]string{notify.ServiceFile: notify.ServiceFileBody(config.GuestBinary)},
+		Needs:  "notify",
+		// The running server keeps the bus name until it exits.
+		Cleanup: "pkill -f '^" + config.GuestBinary + " notify' || true",
+		Notes: []string{
+			"Check with: notify-send hello (Debian and Ubuntu: apt install libnotify-bin).",
+			"A notification daemon already running in the distro (dunst, mako, a desktop's own) keeps the name; stop it to use this one.",
+			"Windows lists the sender as \"WSL (wslkit)\" in Settings > System > Notifications.",
+		},
 	},
 }
 
@@ -122,4 +145,14 @@ func (p Preset) EnvLines(uid int, runtimeDir string) []string {
 		out = append(out, fmt.Sprintf("export %s=%s", k, Expand(p.Env[k], uid, runtimeDir)))
 	}
 	return out
+}
+
+// hasCap reports whether `wslkit-agent -caps` output lists a capability.
+func hasCap(out, need string) bool {
+	for _, c := range strings.Fields(out) {
+		if c == need {
+			return true
+		}
+	}
+	return false
 }

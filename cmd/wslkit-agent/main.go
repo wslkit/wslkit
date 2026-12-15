@@ -21,13 +21,26 @@ import (
 
 var version = "dev"
 
+// caps lists what this agent can do, for `wslkit sock enable` to check before
+// it wires a preset that needs more than relaying. An agent older than the
+// flag exits with a usage error instead.
+const caps = "sock notify"
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "notify" {
+		os.Exit(runNotify(os.Args[2:]))
+	}
 	cfgPath := flag.String("config", config.GuestConfig, "agent configuration file")
+	showCaps := flag.Bool("caps", false, "print capabilities and exit")
 	name := flag.String("name", "", "distribution name to announce (default: $WSL_DISTRO_NAME, then hostname)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println("wslkit-agent", version)
+		return
+	}
+	if *showCaps {
+		fmt.Println(caps)
 		return
 	}
 	cfg, err := config.LoadGuest(*cfgPath)

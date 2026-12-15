@@ -161,7 +161,8 @@ func (a *App) agentServe(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
-	cfg, err := config.LoadHost(filepath.Join(config.HostDir(), "host.json"))
+	cfgPath := filepath.Join(config.HostDir(), "host.json")
+	cfg, err := config.LoadHost(cfgPath)
 	if err != nil {
 		fmt.Fprintln(a.Stderr, err)
 		return ExitCollector
@@ -171,7 +172,7 @@ func (a *App) agentServe(args []string) int {
 	if *quiet {
 		logger.SetOutput(nil)
 	}
-	d := &host.Daemon{Config: cfg, Version: a.Version, Dial: target.Dial, Logger: logger, StatusFile: host.StatusPath()}
+	d := &host.Daemon{Config: cfg, Version: a.Version, Dial: target.Dial, Logger: logger, StatusFile: host.StatusPath(), ConfigFile: cfgPath}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	defer func() { _ = os.Remove(host.StatusPath()) }()
