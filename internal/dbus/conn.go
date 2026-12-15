@@ -185,7 +185,7 @@ func SessionBusAddress() string {
 // Dial connects to the first usable unix: address in a D-Bus address list,
 // authenticates as uid and says Hello.
 func Dial(address string, uid int) (*Conn, error) {
-	var lastErr error = fmt.Errorf("no unix transport in bus address %q", address)
+	lastErr := fmt.Errorf("no unix transport in bus address %q", address)
 	for _, a := range strings.Split(address, ";") {
 		path, ok := unixPath(a)
 		if !ok {

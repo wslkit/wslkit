@@ -44,7 +44,7 @@ func start(t *testing.T) *harness {
 	t.Cleanup(func() {
 		cancel()
 		_ = bus.Close()
-		<-h.done
+		_ = <-h.done
 	})
 	return h
 }
