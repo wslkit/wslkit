@@ -155,7 +155,9 @@ wslkit doctor explain 4294967295
 ```
 
 It accepts whatever form you have: the full line `wsl.exe` printed, a bare
-HRESULT, a code name on its own, or the exit code. The middle part of
+HRESULT, a code name on its own, or the exit code. It also knows messages that
+come with no code at all, such as "WSL installation is blocked because Windows
+Installer is busy", and says which WSL version prints them. The middle part of
 `Wsl/Service/E_UNEXPECTED` is the context, which usually narrows the problem
 more than the code does.
 

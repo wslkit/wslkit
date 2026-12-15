@@ -1,6 +1,8 @@
 package data
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/wslkit/wslkit/internal/wslerr"
@@ -70,6 +72,49 @@ func TestExplain(t *testing.T) {
 	ex = e.Explain(p)
 	if ex.Code != nil || len(ex.Steps) != 2 || len(ex.Probes) == 0 {
 		t.Fatalf("unknown code explanation = %+v", ex)
+	}
+}
+
+// #131: messages wsl.exe prints, many with no error code, are recognised as
+// pasted: values filled in, re-wrapped, any case.
+func TestExplainMessages(t *testing.T) {
+	e, err := LoadErrors()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range e.Messages {
+		filled := strings.ReplaceAll(m.Text, "{}", "x 1")
+		got := e.MatchMessages("wsl: " + strings.ToUpper(filled))
+		if len(got) == 0 || got[0].ID != m.ID {
+			t.Errorf("%s does not match its own text: %v", m.ID, got)
+		}
+	}
+
+	ex, err := e.ExplainText("WSL installation is blocked because Windows Installer\n  is busy. Wait for other software installations to finish, then retry.")
+	if err != nil || ex.HasCode || len(ex.Messages) != 1 || ex.Messages[0].ID != "MessageWindowsInstallerBusy" {
+		t.Fatalf("plain message: %+v, %v", ex, err)
+	}
+	ex, err = e.ExplainText("WSL's NAT network (172.17.0.0/16) conflicts with docker's default network")
+	if err != nil || len(ex.Messages) != 1 || len(ex.Probes) == 0 || ex.Probes[0] != "NET004" {
+		t.Fatalf("NAT message: %+v, %v", ex, err)
+	}
+
+	// A message that carries a code gets both, the code's probes first.
+	ex, err = e.ExplainText("Failed to detect nested virtualization support, error: ERROR_INVALID_DATA")
+	if err != nil || !ex.HasCode || ex.Code == nil || len(ex.Messages) != 1 {
+		t.Fatalf("message with a code: %+v, %v", ex, err)
+	}
+	if !slices.Contains(ex.Probes, "KVM001") {
+		t.Fatalf("probes = %v", ex.Probes)
+	}
+
+	// The 3.1.0 proxy wording and the older NAT wording are told apart.
+	if m := e.MatchMessages("A localhost proxy configuration was detected but not mirrored into WSL. WSL in NAT mode does not support localhost proxies."); len(m) != 1 || m[0].Until != "3.1.0" {
+		t.Fatalf("old proxy message: %v", m)
+	}
+
+	if _, err := e.ExplainText("something went wrong"); err == nil {
+		t.Fatal("text with neither a code nor a known message must fail")
 	}
 }
 

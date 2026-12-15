@@ -3,6 +3,7 @@ package data
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -39,6 +40,19 @@ type CodeInfo struct {
 	Note    string   `json:"note,omitempty"`
 }
 
+// Message is the hand-curated meaning of one message wsl.exe prints, many of
+// them with no error code to look up. Text is the en-US template from WSL's
+// Resources.resw, with {} where WSL inserts a value.
+type Message struct {
+	ID      string   `json:"id"` // the resource name, e.g. MessageWindowsInstallerBusy
+	Text    string   `json:"text"`
+	Since   string   `json:"since,omitempty"` // first WSL runtime that prints it
+	Until   string   `json:"until,omitempty"` // first runtime that no longer does
+	Summary string   `json:"summary"`
+	Probes  []string `json:"probes,omitempty"`
+	Refs    []string `json:"refs,omitempty"`
+}
+
 type Errors struct {
 	Schema       string              `json:"schema"`
 	Updated      string              `json:"updated"`
@@ -48,6 +62,29 @@ type Errors struct {
 	Segments     map[string]Segment  `json:"segments"`
 	Codes        map[string]CodeInfo `json:"codes"`
 	ExitCodes    map[string]CodeInfo `json:"exit_codes"`
+	Messages     []Message           `json:"messages,omitempty"`
+}
+
+// MatchMessages returns the known messages that text contains. Matching
+// ignores case and runs of whitespace (a pasted message is often re-wrapped),
+// and each {} matches any value.
+func (e *Errors) MatchMessages(text string) []Message {
+	norm := strings.Join(strings.Fields(text), " ")
+	var out []Message
+	for _, m := range e.Messages {
+		if m.pattern().MatchString(norm) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func (m Message) pattern() *regexp.Regexp {
+	parts := strings.Split(strings.Join(strings.Fields(m.Text), " "), "{}")
+	for i, p := range parts {
+		parts[i] = regexp.QuoteMeta(p)
+	}
+	return regexp.MustCompile("(?i)" + strings.Join(parts, ".*?"))
 }
 
 var (
@@ -112,6 +149,16 @@ func (e *Errors) Validate() error {
 			return fmt.Errorf("errors.json: code %q hresult must be 0x-prefixed", name)
 		}
 	}
+	ids := map[string]bool{}
+	for i, m := range e.Messages {
+		if m.ID == "" || ids[m.ID] {
+			return fmt.Errorf("errors.json: messages[%d] needs a unique id", i)
+		}
+		ids[m.ID] = true
+		if m.Summary == "" || len(strings.ReplaceAll(m.Text, "{}", "")) < 20 {
+			return fmt.Errorf("errors.json: message %s needs a summary and a text long enough to match on", m.ID)
+		}
+	}
 	return nil
 }
 
@@ -138,6 +185,9 @@ func (e *Errors) AllProbeIDs() []string {
 			add(cause.Probes)
 		}
 	}
+	for _, m := range e.Messages {
+		add(m.Probes)
+	}
 	out := make([]string, 0, len(set))
 	for id := range set {
 		out = append(out, id)
@@ -154,8 +204,45 @@ type Step struct {
 	Known bool // appears in the Context enum
 }
 
+// ExplainText explains whatever text holds: an error code if it has one
+// (Explain), and any known WSL messages it contains. It fails only when it
+// finds neither, with the parser's error.
+func (e *Errors) ExplainText(text string) (Explanation, error) {
+	msgs := e.MatchMessages(text)
+	p, err := wslerr.Parse(text)
+	if err != nil {
+		if len(msgs) == 0 {
+			return Explanation{}, err
+		}
+		p = wslerr.Parsed{Raw: strings.TrimSpace(text)}
+	}
+	var ex Explanation
+	if err == nil {
+		ex = e.Explain(p)
+	} else {
+		ex = Explanation{Parsed: p}
+	}
+	ex.HasCode = err == nil
+	ex.Messages = msgs
+	seen := map[string]bool{}
+	for _, id := range ex.Probes {
+		seen[id] = true
+	}
+	for _, m := range msgs {
+		for _, id := range m.Probes {
+			if !seen[id] {
+				seen[id] = true
+				ex.Probes = append(ex.Probes, id)
+			}
+		}
+	}
+	return ex, nil
+}
+
 // Explanation is what `wslkit doctor explain` renders.
 type Explanation struct {
+	HasCode    bool      // the text held an error code, so Steps and Code apply
+	Messages   []Message // known WSL messages found in the text
 	Parsed     wslerr.Parsed
 	Steps      []Step
 	CodeName   string    // resolved name, e.g. "HCS_E_HYPERV_NOT_INSTALLED"

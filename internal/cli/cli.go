@@ -33,7 +33,6 @@ import (
 	"github.com/wslkit/wslkit/internal/probe"
 	"github.com/wslkit/wslkit/internal/probe/all"
 	"github.com/wslkit/wslkit/internal/render"
-	"github.com/wslkit/wslkit/internal/wslerr"
 )
 
 const (
@@ -305,17 +304,16 @@ func (a *App) explain(args []string) int {
 		fmt.Fprintln(a.Stderr, "usage: wslkit doctor explain [flags] <error text>   e.g. explain Wsl/Service/E_UNEXPECTED")
 		return ExitUsage
 	}
-	parsed, err := wslerr.Parse(text)
-	if err != nil {
-		fmt.Fprintf(a.Stderr, "%v\nPaste the line that starts with \"Error code:\", a 0x... HRESULT, or the exit code.\n", err)
-		return ExitUsage
-	}
 	dict, err := data.LoadErrors()
 	if err != nil {
 		fmt.Fprintf(a.Stderr, "error dictionary: %v\n", err)
 		return ExitCollector
 	}
-	ex := dict.Explain(parsed)
+	ex, err := dict.ExplainText(text)
+	if err != nil {
+		fmt.Fprintf(a.Stderr, "%v\nPaste the line that starts with \"Error code:\", a 0x... HRESULT, the exit code, or the message wsl.exe printed.\n", err)
+		return ExitUsage
+	}
 	if !rf.jsonOut {
 		a.printExplanation(ex)
 	}
@@ -337,6 +335,34 @@ func (a *App) explain(args []string) int {
 }
 
 func (a *App) printExplanation(ex data.Explanation) {
+	w := a.Stdout
+	if ex.HasCode {
+		a.printCode(ex)
+	} else {
+		fmt.Fprintf(w, "Message: %s\n", ex.Parsed.Raw)
+	}
+	for _, m := range ex.Messages {
+		when := ""
+		switch {
+		case m.Since != "" && m.Until != "":
+			when = fmt.Sprintf(" (WSL %s up to %s)", m.Since, m.Until)
+		case m.Since != "":
+			when = fmt.Sprintf(" (WSL %s and later)", m.Since)
+		}
+		fmt.Fprintf(w, "  WSL says%s: %q\n", when, m.Text)
+		fmt.Fprintf(w, "  %s", m.Summary)
+		if len(m.Probes) > 0 {
+			fmt.Fprintf(w, "   -> %s", strings.Join(m.Probes, ", "))
+		}
+		fmt.Fprintln(w)
+		for _, r := range m.Refs {
+			fmt.Fprintf(w, "  ref: %s\n", r)
+		}
+	}
+	fmt.Fprintln(w)
+}
+
+func (a *App) printCode(ex data.Explanation) {
 	w := a.Stdout
 	fmt.Fprintf(w, "Error: %s\n", ex.Parsed.Raw)
 	for _, st := range ex.Steps {
@@ -381,7 +407,6 @@ func (a *App) printExplanation(ex data.Explanation) {
 	default:
 		fmt.Fprintf(w, "  %-26s (unknown to wslkit)\n", code)
 	}
-	fmt.Fprintln(w)
 }
 
 // severeCollectorFailure is true when neither the runtime nor the OS could be read.
