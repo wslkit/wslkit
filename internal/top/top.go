@@ -35,10 +35,13 @@
 // own non-distro group, and anything created at the VM's root, which is where
 // Docker Engine without systemd puts its containers. Those are reported as
 // rows of their own, because otherwise that memory is in no row at all. From
-// 2.9.13 they are outside every distribution's namespace and are not reported.
-// So the script reads wsl-user/non-distro, the name 2.9.8 to 2.9.12 use; 3.0.5
-// renamed it wsl-user/internal and added wsl-user/plugin-N (microsoft/WSL#41993),
-// both only visible from outside the namespaces.
+// 2.9.13 they are outside every distribution's namespace, so the script reads
+// them through WSL's own init for the distribution, which is outside it: a
+// cgroup2 mount made from there is rooted at the VM's root. That needs
+// util-linux's nsenter; a distribution with only busybox reports none, and
+// the rows come from another that could (#109). WSL's own group is
+// wsl-user/non-distro up to 3.0.4; 3.0.5 renamed it wsl-user/internal and added
+// wsl-user/plugin-N (microsoft/WSL#41993).
 package top
 
 import (
@@ -70,7 +73,8 @@ type Kind string
 const (
 	// KindDistro is a WSL distribution.
 	KindDistro Kind = "distribution"
-	// KindWSL is WSL's own processes, wsl-user/non-distro.
+	// KindWSL is WSL's own processes: wsl-user/non-distro, or wsl-user/internal
+	// from 3.0.5.
 	KindWSL Kind = "wsl"
 	// KindCgroup is a cgroup at the VM's root that belongs to no
 	// distribution, such as /docker.
@@ -424,7 +428,7 @@ func ratesFor(before, after []Sample, interval time.Duration) []Sample {
 //
 // Line endings matter: this is fed to a shell inside the guest, and a carriage
 // return turns a line into a command that does not exist.
-const SampleScript = scriptFuncs + distroScript + vmScript
+const SampleScript = scriptFuncs + groupFuncs + distroScript + vmScript
 
 // SessionScript is what runs inside a wslc session VM: the VM, and one group
 // per container. wslc runs its containers as Docker Engine does, one cgroup
@@ -509,17 +513,54 @@ echo "processes=$(ls -d /proc/[0-9]* 2>/dev/null | wc -l)"
 echo "init=$(cat /proc/1/comm 2>/dev/null)"
 # Cgroups that belong to no distribution. Only where wsl-user exists: without
 # it every distribution shares the root, and whatever sits in these groups is
-# already in some distribution's resident set. Nor in a namespace of its own:
-# there /sys/fs/cgroup/*/ are the distribution's own children, already in its
-# row, and the VM's root is out of sight.
+# already in some distribution's resident set.
 if [ -n "$node" ] && [ "$namespaced" = no ]; then
-  group "g.wsl." /sys/fs/cgroup/wsl-user/non-distro
-  for d in /sys/fs/cgroup/*/; do
+  vm_groups /sys/fs/cgroup
+elif [ "$namespaced" = yes ] && [ -n "$enter" ] && [ "$enter" != none ]; then
+  # In a namespace of its own /sys/fs/cgroup/*/ are the distribution's own
+  # children, already in its row, and the VM's root is out of sight. A cgroup2
+  # mount made from WSL's init's namespace is rooted at the true root; made in
+  # a mount namespace of its own, over /sys/fs/cgroup, it is seen by nothing
+  # else and goes when the shell exits. The old mount is taken away first, in
+  # that namespace only: the kernel refuses the same cgroup2 a second time on
+  # the same mount point. The root has no memory.current, which is how the
+  # mount is known to be the VM's root and not this namespace again. Measured
+  # on WSL 3.1.0 at 8 ms a time.
+  $enter unshare -m /bin/sh -s 2>/dev/null <<'VMROOT'
+` + scriptFuncs + groupFuncs + `umount /sys/fs/cgroup 2>/dev/null || exit 0
+mount -t cgroup2 none /sys/fs/cgroup 2>/dev/null || exit 0
+[ -e /sys/fs/cgroup/memory.current ] || vm_groups /sys/fs/cgroup
+VMROOT
+fi
+`
+
+// groupFuncs reads the cgroups that belong to no distribution under a cgroup2
+// mount of the VM's root.
+//
+// WSL's own group is wsl-user/non-distro up to 3.0.4 and wsl-user/internal
+// from 3.0.5, which also gives each plugin a wsl-user/plugin-N
+// (microsoft/WSL#41993). The rest of the root's children, other than
+// wsl-user, are cgroups something else made, such as /docker.
+const groupFuncs = `vm_groups() {
+  for w in internal non-distro; do
+    if [ -r "$1/wsl-user/$w/memory.current" ]; then
+      group "g.wsl." "$1/wsl-user/$w"
+      echo "g.wsl.path=/wsl-user/$w"
+      break
+    fi
+  done
+  for d in "$1"/wsl-user/plugin-*/; do
+    [ -d "$d" ] || continue
+    n=$(basename "$d")
+    group "g.$n." "${d%/}"
+    echo "g.$n.path=/wsl-user/$n"
+  done
+  for d in "$1"/*/; do
     n=$(basename "$d")
     [ "$n" = wsl-user ] && continue
     group "g.$n." "${d%/}"
   done
-fi
+}
 `
 
 // vmScript measures the VM as a whole.
@@ -740,7 +781,11 @@ func ParseGroups(out string) []Sample {
 		}
 		g := Sample{Distro: name, Kind: KindCgroup, Method: MethodCgroup, CgroupPath: "/" + name}
 		if name == "wsl" {
+			// Output from before the script said which name it found.
 			g.Kind, g.CgroupPath = KindWSL, "/wsl-user/non-distro"
+		}
+		if p := f["path"]; p != "" {
+			g.CgroupPath = p
 		}
 		f.cgroupCounters(&g)
 		list = append(list, g)
@@ -798,7 +843,7 @@ const (
 	cgroupNote    = "per-distribution figures come from each distribution's own cgroup, which accounts for it alone. They still do not sum to the VM total: page cache and kernel memory belong to the VM."
 	processesNote = "this WSL has no per-distribution cgroup, so per-distribution memory is the resident set of the processes each distribution can see. Shared pages are counted once per process that maps them, and page cache and kernel memory are not counted at all."
 	// groupsNote explains the rows that are not distributions.
-	groupsNote = "WSL itself is WSL's own processes in the VM, which belong to no distribution. A cgroup row sits at the VM's root and belongs to no distribution: /docker is where Docker Engine without systemd puts its containers."
+	groupsNote = "WSL itself is WSL's own processes in the VM, which belong to no distribution. A cgroup row belongs to no distribution either: one at the VM's root, such as /docker, where Docker Engine without systemd puts its containers, or a WSL plugin's own wsl-user/plugin-N. From WSL 2.9.13 these rows need util-linux's nsenter in at least one running distribution."
 	// cgroupOnlyNote says why the I/O and pressure columns are missing.
 	cgroupOnlyNote = "disk I/O, PIDs and pressure per distribution need the per-distribution cgroup, which arrived in WSL 2.9, so they are not shown."
 )

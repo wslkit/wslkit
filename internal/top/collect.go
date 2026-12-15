@@ -136,10 +136,14 @@ func Sweep(ctx context.Context, r Runner, o Options) (Report, error) {
 	report := Report{SampledAt: time.Now(), StartedAt: started, Sections: o.Sections, Filtered: len(o.Only) > 0}
 	for _, res := range results {
 		report.Samples = append(report.Samples, res.sample)
-		// Every distribution reports the same VM and the same groups, since
-		// they share one kernel. Take the first that answered.
+		// Every distribution reports the same VM, since they share one
+		// kernel. Take the first that answered.
 		if report.VM.TotalBytes == 0 && res.vm.TotalBytes != 0 {
 			report.VM = res.vm
+		}
+		// The groups too, but from 2.9.13 only a distribution with
+		// util-linux's nsenter can see them, so take the first that did.
+		if len(report.Groups) == 0 && len(res.groups) > 0 {
 			report.Groups = res.groups
 		}
 	}
