@@ -126,3 +126,13 @@ wslkit doctor --json > machine.json
 
 That file can be replayed with `--from-snapshot` on any machine, which is how a
 bug report becomes reproducible. See [reporting a bug](report-a-bug.md).
+
+Then ask WSL where it failed. From an elevated console:
+
+```
+wslkit log trace -d <distro> --json > trace.json
+```
+
+It starts the distribution with WSL's own tracing running, and keeps what the
+service recorded: the source file and line it failed at, the settings it gave
+the VM, and the guest's kernel log. See [what WSL itself recorded](log.md).

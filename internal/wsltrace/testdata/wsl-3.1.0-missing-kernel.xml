@@ -1,0 +1,749 @@
+<Events>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
+		<EventID>0</EventID>
+		<Version>2</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.716313600-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="25316" ThreadID="16728" ProcessorID="0" KernelTime="45" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="BufferSize">    8192</Data>
+		<Data Name="Version">83951626</Data>
+		<Data Name="ProviderVersion">   26200</Data>
+		<Data Name="NumberOfProcessors">      20</Data>
+		<Data Name="EndTime">134418190401086791</Data>
+		<Data Name="TimerResolution">  156250</Data>
+		<Data Name="MaxFileSize">       0</Data>
+		<Data Name="LogFileMode">0x0</Data>
+		<Data Name="BuffersWritten">       8</Data>
+		<Data Name="StartBuffers">       1</Data>
+		<Data Name="PointerSize">       8</Data>
+		<Data Name="EventsLost">       0</Data>
+		<Data Name="CPUSpeed">    2803</Data>
+		<Data Name="LoggerName">0xA</Data>
+		<Data Name="LogFileName">0x7</Data>
+		<Data Name="BootTime">134415649085000000</Data>
+		<Data Name="PerfFreq">10000000</Data>
+		<Data Name="StartTime">134418190367163136</Data>
+		<Data Name="ReservedFlags">0x1</Data>
+		<Data Name="BuffersLost">       0</Data>
+		<Data Name="SessionNameString">wslkit-t93</Data>
+		<Data Name="LogFileNameString">C:\msys64\tmp\claude\s\163551860813\scratchpad\t93\case2.etl</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Opcode>Header</Opcode>
+		<Provider>MSNT_SystemTrace</Provider>
+		<EventName xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">EventTrace</EventName>
+	</RenderingInfo>
+	<ExtendedTracingInfo xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">
+		<EventGuid>{68fdd900-4a3e-11d1-84f4-0000f80464e3}</EventGuid>
+	</ExtendedTracingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
+		<EventID>0</EventID>
+		<Version>2</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>80</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.716313600-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="25316" ThreadID="16728" ProcessorID="0" KernelTime="45" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<ProcessingErrorData>
+		<ErrorCode>15005</ErrorCode>
+		<DataItemName />
+		<EventPayload>000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</EventPayload>
+	</ProcessingErrorData>
+	<RenderingInfo Culture="en-US">
+		<Opcode>PartitionInfoExtensionV2</Opcode>
+		<Provider>MSNT_SystemTrace</Provider>
+		<EventName xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">EventTrace</EventName>
+	</RenderingInfo>
+	<ExtendedTracingInfo xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">
+		<EventGuid>{68fdd900-4a3e-11d1-84f4-0000f80464e3}</EventGuid>
+	</ExtendedTracingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.810544500-06:00" />
+		<Correlation ActivityID="{7fd0819e-1562-4ab9-aa9b-f94d25bf3e3e}" />
+		<Execution ProcessID="32048" ThreadID="9720" ProcessorID="8" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssUserSessionCreateInstanceBegin</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.810598100-06:00" />
+		<Correlation ActivityID="{7fd0819e-1562-4ab9-aa9b-f94d25bf3e3e}" />
+		<Execution ProcessID="32048" ThreadID="9720" ProcessorID="8" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssUserSessionCreateInstanceEnd</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.814778300-06:00" />
+		<Correlation ActivityID="{2a0d3360-038c-4753-a806-30d3a633e0d7}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="12" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssUserSessionCreateInstanceBegin</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.814830400-06:00" />
+		<Correlation ActivityID="{2a0d3360-038c-4753-a806-30d3a633e0d7}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="12" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssUserSessionCreateInstanceEnd</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.816068500-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="7" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="wslVersion">3.1.0.0</Data>
+		<Data Name="PartA_PrivTags">16777216</Data>
+		<Data Name="distroName">Ubuntu</Data>
+		<Data Name="version">       2</Data>
+		<Data Name="instanceId">{bbbbe5e8-0866-4ead-bd0f-ee2614202c7f}</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>CreateInstanceBegin</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.820524700-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="7" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="autoProxyRequested">1</Data>
+		<Data Name="autoProxyEnabled">1</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>AutoProxyEnabled</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.820588700-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="7" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="wslVersion">3.1.0.0</Data>
+		<Data Name="PartA_PrivTags">16777216</Data>
+		<Data Name="vmId">{34da7bc8-e22b-4a40-9986-0aa40fdca787}</Data>
+		<Data Name="BestEffortDnsParsing">0</Data>
+		<Data Name="DhcpTimeout">5000</Data>
+		<Data Name="EnableAutoProxy">1</Data>
+		<Data Name="EnableDebugConsole">0</Data>
+		<Data Name="EnableDebugShell">1</Data>
+		<Data Name="EnableDhcp">1</Data>
+		<Data Name="EnableDnsProxy">1</Data>
+		<Data Name="EnableDnsTunneling">1</Data>
+		<Data Name="EnableGpuSupport">1</Data>
+		<Data Name="EnableGuiApps">1</Data>
+		<Data Name="EnableHardwarePerformanceCounters">1</Data>
+		<Data Name="EnableHostAddressLoopback">0</Data>
+		<Data Name="EnableHostFileSystemAccess">1</Data>
+		<Data Name="EnableIpv6">0</Data>
+		<Data Name="EnableLocalhostRelay">1</Data>
+		<Data Name="EnableNestedVirtualization">1</Data>
+		<Data Name="EnableSafeMode">0</Data>
+		<Data Name="EnableSparseVhd">0</Data>
+		<Data Name="EnableVirtio">1</Data>
+		<Data Name="EnableVirtio9p">0</Data>
+		<Data Name="EnableVirtioFs">1</Data>
+		<Data Name="EnableVirtioFsAggregateShares">1</Data>
+		<Data Name="FirewallConfigPresence">Absent</Data>
+		<Data Name="IsolateDistroCgroup">1</Data>
+		<Data Name="KernelBootTimeout">30000</Data>
+		<Data Name="KernelCommandLineSet">0</Data>
+		<Data Name="KernelDebugPort">0</Data>
+		<Data Name="KernelModulesList">tun,ip_tables,br_netfilter</Data>
+		<Data Name="KernelModulesPathSet">0</Data>
+		<Data Name="KernelPathSet">1</Data>
+		<Data Name="LoadDefaultKernelModules">1</Data>
+		<Data Name="LoadKernelModulesPresence">0</Data>
+		<Data Name="MaximumMemorySizeBytes">68374552576</Data>
+		<Data Name="MaximumProcessorCount">20</Data>
+		<Data Name="MemoryPageSize">small</Data>
+		<Data Name="MemoryReclaim">DropCache</Data>
+		<Data Name="MemorySizeBytes">34187276288</Data>
+		<Data Name="MountDeviceTimeout">5000</Data>
+		<Data Name="NetworkingMode">Mirrored</Data>
+		<Data Name="ProcessorCount">20</Data>
+		<Data Name="SwapFilePathSet">0</Data>
+		<Data Name="SwapSizeBytes">8589934592</Data>
+		<Data Name="SwiotlbSizeBytes">67108864</Data>
+		<Data Name="SystemDistroPathSet">0</Data>
+		<Data Name="VhdSizeBytes">1099511627776</Data>
+		<Data Name="VmIdleTimeout">60000</Data>
+		<Data Name="VmSwitchSet">0</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>CreateVmBegin</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.820596500-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="11820" ProcessorID="19" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="flags">1</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>OnProxyChange</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.820949900-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="24880" ProcessorID="12" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>Run another http proxy query after current completes</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>2</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.822970100-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="4" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="file">C:/__w/1/s/src/windows/service/exe/WslCoreVm.cpp</Data>
+		<Data Name="linenumber">     219</Data>
+		<Data Name="type">       0</Data>
+		<Data Name="failurecount">7</Data>
+		<Data Name="threadid">   13372</Data>
+		<Data Name="hr">0x80040307</Data>
+		<Data Name="message">The custom kernel specified in C:\Users\u\.wslconfig was not found: &apos;C:\wslkit-t93\no-such-vmlinux&apos;.</Data>
+		<Data Name="code"></Data>
+		<Data Name="function"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>Error</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.823022700-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="4" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="wslVersion">3.1.0.0</Data>
+		<Data Name="PartA_PrivTags">16777216</Data>
+		<Data Name="vmId">{34da7bc8-e22b-4a40-9986-0aa40fdca787}</Data>
+		<Data Name="error">-2147220729</Data>
+		<Data Name="BestEffortDnsParsing">0</Data>
+		<Data Name="DhcpTimeout">5000</Data>
+		<Data Name="EnableAutoProxy">1</Data>
+		<Data Name="EnableDebugConsole">0</Data>
+		<Data Name="EnableDebugShell">1</Data>
+		<Data Name="EnableDhcp">1</Data>
+		<Data Name="EnableDnsProxy">1</Data>
+		<Data Name="EnableDnsTunneling">1</Data>
+		<Data Name="EnableGpuSupport">1</Data>
+		<Data Name="EnableGuiApps">1</Data>
+		<Data Name="EnableHardwarePerformanceCounters">1</Data>
+		<Data Name="EnableHostAddressLoopback">0</Data>
+		<Data Name="EnableHostFileSystemAccess">1</Data>
+		<Data Name="EnableIpv6">0</Data>
+		<Data Name="EnableLocalhostRelay">1</Data>
+		<Data Name="EnableNestedVirtualization">1</Data>
+		<Data Name="EnableSafeMode">0</Data>
+		<Data Name="EnableSparseVhd">0</Data>
+		<Data Name="EnableVirtio">1</Data>
+		<Data Name="EnableVirtio9p">0</Data>
+		<Data Name="EnableVirtioFs">1</Data>
+		<Data Name="EnableVirtioFsAggregateShares">1</Data>
+		<Data Name="FirewallConfigPresence">Absent</Data>
+		<Data Name="IsolateDistroCgroup">1</Data>
+		<Data Name="KernelBootTimeout">30000</Data>
+		<Data Name="KernelCommandLineSet">0</Data>
+		<Data Name="KernelDebugPort">0</Data>
+		<Data Name="KernelModulesList">tun,ip_tables,br_netfilter</Data>
+		<Data Name="KernelModulesPathSet">0</Data>
+		<Data Name="KernelPathSet">1</Data>
+		<Data Name="LoadDefaultKernelModules">1</Data>
+		<Data Name="LoadKernelModulesPresence">0</Data>
+		<Data Name="MaximumMemorySizeBytes">68374552576</Data>
+		<Data Name="MaximumProcessorCount">20</Data>
+		<Data Name="MemoryPageSize">small</Data>
+		<Data Name="MemoryReclaim">DropCache</Data>
+		<Data Name="MemorySizeBytes">34187276288</Data>
+		<Data Name="MountDeviceTimeout">5000</Data>
+		<Data Name="NetworkingMode">Mirrored</Data>
+		<Data Name="ProcessorCount">20</Data>
+		<Data Name="SwapFilePathSet">0</Data>
+		<Data Name="SwapSizeBytes">8589934592</Data>
+		<Data Name="SwiotlbSizeBytes">67108864</Data>
+		<Data Name="SystemDistroPathSet">0</Data>
+		<Data Name="VhdSizeBytes">1099511627776</Data>
+		<Data Name="VmIdleTimeout">60000</Data>
+		<Data Name="VmSwitchSet">0</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>FailedToStartVm</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>1</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.823042300-06:00" />
+		<Correlation ActivityID="{1833f601-8a52-0004-00d5-281a528add01}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="4" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="PartA_PrivTags">16777216</Data>
+		<Data Name="vmId">{00000000-0000-0000-0000-000000000000}</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>TerminateVmStart</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.823390700-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="4" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>TerminateVmStop</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>2</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.823392600-06:00" />
+		<Correlation ActivityID="{1833f601-8a52-0004-00d5-281a528add01}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="4" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>ActivityStoppedAutomatically</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.827285000-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="11820" ProcessorID="19" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="internetStatus">WINHTTP_CALLBACK_STATUS_GETPROXYSETTINGS_COMPLETE</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>s_GetProxySettingsExCallback-CallbackInfo</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.827338900-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="32048" ThreadID="24880" ProcessorID="19" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="internetStatus"> WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>s_GetProxySettingsExCallback-CallbackInfo</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.832599000-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="11820" ProcessorID="19" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="internetStatus">WINHTTP_CALLBACK_STATUS_GETPROXYSETTINGS_COMPLETE</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>s_GetProxySettingsExCallback-CallbackInfo</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:16.832668400-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="32048" ThreadID="24880" ProcessorID="19" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="internetStatus"> WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>s_GetProxySettingsExCallback-CallbackInfo</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:18.005136200-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="0" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="wslVersion">3.1.0.0</Data>
+		<Data Name="PartA_PrivTags">16777216</Data>
+		<Data Name="distroName">Ubuntu</Data>
+		<Data Name="version">       2</Data>
+		<Data Name="instanceId">{bbbbe5e8-0866-4ead-bd0f-ee2614202c7f}</Data>
+		<Data Name="success">0</Data>
+		<Data Name="error">-2147220729</Data>
+		<Data Name="errorContext">2304</Data>
+		<Data Name="CreationTimeMs">1189</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>CreateInstanceEnd</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Lxss.Manager" Guid="{b99cdb5a-039c-5046-e672-1a0de0a40211}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:18.005653200-06:00" />
+		<Correlation ActivityID="{e3a7da7b-fb35-4984-9810-30a751696a77}" />
+		<Execution ProcessID="32048" ThreadID="13372" ProcessorID="2" KernelTime="30" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="file">C:/__w/1/s/src/windows/service/exe/LxssUserSession.cpp</Data>
+		<Data Name="linenumber">     900</Data>
+		<Data Name="failurecount">1</Data>
+		<Data Name="threadid">   13372</Data>
+		<Data Name="hr">0x80040307</Data>
+		<Data Name="message">C:/__w/1/s/src/windows/service/exe/WslCoreVm.cpp(219)\wslservice.exe!00007FF6C3FFDD46: (caller: 00007FF6C3FF4B2C) Exception(7) tid(343c) 80040307     Msg:[The custom kernel specified in C:\Users\u\.wslconfig was not found: &apos;C:\wslkit-t93\no-such-vmlinux&apos;.] 
+</Data>
+		<Data Name="code"></Data>
+		<Data Name="function"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>VerboseLog</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Subsystem.Lxss" Guid="{d90b9468-67f0-5b3b-42cc-82ac81ffd960}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>2</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:18.005935300-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="2792" ThreadID="30116" ProcessorID="2" KernelTime="15" UserTime="15" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="File">C:/__w/1/s/src/windows/common/svccomm.cpp</Data>
+		<Data Name="FunctionName"></Data>
+		<Data Name="Line number">     368</Data>
+		<Data Name="Type">       0</Data>
+		<Data Name="HRESULT">0x80040307</Data>
+		<Data Name="Message"></Data>
+		<Data Name="Code"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssException</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Subsystem.Lxss" Guid="{d90b9468-67f0-5b3b-42cc-82ac81ffd960}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>2</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x400000000000</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:18.007538300-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="2792" ThreadID="30116" ProcessorID="7" KernelTime="15" UserTime="15" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="wslVersion">3.1.0.0</Data>
+		<Data Name="PartA_PrivTags">16777216</Data>
+		<Data Name="ErrorCode">Wsl/Service/CreateInstance/CreateVm/WSL_E_CUSTOM_KERNEL_NOT_FOUND</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>UserVisibleError</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Subsystem.Lxss" Guid="{d90b9468-67f0-5b3b-42cc-82ac81ffd960}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:18.015909900-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="2792" ThreadID="30116" ProcessorID="4" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="File">C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\cppwinrt\winrt/Windows.ApplicationModel.h</Data>
+		<Data Name="FunctionName"></Data>
+		<Data Name="Line number">     629</Data>
+		<Data Name="Type">       2</Data>
+		<Data Name="HRESULT">0xD0000225</Data>
+		<Data Name="Message"></Data>
+		<Data Name="Code"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssVerboseLog</Task>
+	</RenderingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Name="Microsoft.Windows.Subsystem.Lxss" Guid="{d90b9468-67f0-5b3b-42cc-82ac81ffd960}" />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>5</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-15T08:37:18.016423800-06:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="2792" ThreadID="30116" ProcessorID="4" KernelTime="15" UserTime="30" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="File">C:/__w/1/s/src/windows/common/WslClient.cpp</Data>
+		<Data Name="FunctionName"></Data>
+		<Data Name="Line number">    1994</Data>
+		<Data Name="Type">       2</Data>
+		<Data Name="HRESULT">0xD0000225</Data>
+		<Data Name="Message">winrt::hresult_error: The text associated with this error code could not be found.</Data>
+		<Data Name="Code"></Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Task>LxssVerboseLog</Task>
+	</RenderingInfo>
+</Event>
+</Events>

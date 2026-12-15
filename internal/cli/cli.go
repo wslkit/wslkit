@@ -9,6 +9,7 @@
 //	wslkit limit ...   cap what one distribution may use
 //	wslkit proxy ...   get a Windows proxy working inside a distribution
 //	wslkit guard ...   get WSL answering again after the machine has slept
+//	wslkit log ...     what WSL itself recorded, around a failing command
 //	wslkit agent ...   the guest agent and the Windows daemon it talks to
 //	wslkit sock ...    bridge Windows sockets into a distribution
 //	wslkit version
@@ -78,6 +79,8 @@ func (a *App) Run(args []string) int {
 		return a.guard(args[1:])
 	case "limit":
 		return a.limit(args[1:])
+	case "log":
+		return a.log(args[1:])
 	case "completion":
 		return a.completion(args[1:])
 	case "version", "--version", "-v":
@@ -145,6 +148,7 @@ in one binary. Every group prints its own help: wslkit <command> help.
   wslkit limit ...                     cap what one distro may use (wslkit limit help)
   wslkit proxy ...                     get a Windows proxy working inside a distro (wslkit proxy help)
   wslkit guard ...                     get WSL answering again after the machine slept (wslkit guard help)
+  wslkit log trace [-- command]        record WSL's own trace events around a failing command (wslkit log help)
   wslkit completion <shell>            a completion script for powershell, bash or zsh
   wslkit version
   wslkit help
@@ -316,6 +320,15 @@ func (a *App) explain(args []string) int {
 	}
 	if !rf.jsonOut {
 		a.printExplanation(ex)
+		// With no known cause, or only the catch-all codes, the state left
+		// behind may not say either. WSL itself records where it failed,
+		// but only for a trace that was running at the time
+		// (docs/research/2026-12-etw.md).
+		if ex.Code == nil || len(ex.Code.Causes) == 0 || ex.CodeName == "E_UNEXPECTED" || ex.CodeName == "E_FAIL" {
+			fmt.Fprintln(a.Stdout, "WSL records where it failed, by source file and line, in trace events nothing keeps.")
+			fmt.Fprintln(a.Stdout, "To capture them, reproduce the failure from an elevated console: wslkit log trace -d <distro>")
+			fmt.Fprintln(a.Stdout)
+		}
 	}
 	if len(ex.Probes) == 0 && !rf.jsonOut {
 		fmt.Fprintln(a.Stdout, "No probes are mapped to this error yet; running the full check instead.")
