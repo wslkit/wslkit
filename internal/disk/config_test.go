@@ -15,8 +15,8 @@ func TestDefaultConfigIsComplete(t *testing.T) {
 	if c.CompactRestart {
 		t.Error("restarting should be off by default")
 	}
-	if c.UnlockTimeoutSeconds != 90 {
-		t.Errorf("unlock timeout %d, want 90", c.UnlockTimeoutSeconds)
+	if c.UnlockTimeoutSeconds != 120 {
+		t.Errorf("unlock timeout %d, want 120", c.UnlockTimeoutSeconds)
 	}
 	for _, k := range ConfigKeys() {
 		if _, ok := ConfigValue(c, k); !ok {
