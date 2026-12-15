@@ -405,8 +405,13 @@ type VhdInfo struct {
 	// destination folder's inherited list (microsoft/WSL#42487).
 	BroadAccess []string `json:"broad_access,omitempty"`
 	// DACLInherited is true when the access list follows the folder's.
-	DACLInherited bool   `json:"dacl_inherited,omitempty"`
-	ParseErr      string `json:"parse_err,omitempty"`
+	DACLInherited bool `json:"dacl_inherited,omitempty"`
+	// UnregisterSiblings names the rootfs and temp folders beside the disk.
+	// Before 3.1.0, wsl --unregister of a WSL 2 distribution deletes them
+	// too (microsoft/WSL#42208); a folder imported in place can hold
+	// someone's own.
+	UnregisterSiblings []string `json:"unregister_siblings,omitempty"`
+	ParseErr           string   `json:"parse_err,omitempty"`
 }
 
 // Well-known owner classifications for VhdInfo.Owner.

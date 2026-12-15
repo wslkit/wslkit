@@ -11,7 +11,7 @@ import (
 )
 
 func All() []probe.Probe {
-	return []probe.Probe{Integrity{}, Reclaimable{}, Attributes{}, Filesystem{}, HostFree{}, Ownership{}}
+	return []probe.Probe{Integrity{}, Reclaimable{}, Attributes{}, Filesystem{}, HostFree{}, Ownership{}, UnregisterSiblings{}}
 }
 
 const gib = 1 << 30

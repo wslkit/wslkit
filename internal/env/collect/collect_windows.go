@@ -515,6 +515,11 @@ func inspectVhd(path string) (env.Field[env.VhdInfo], env.Field[ext4.Super]) {
 	if groups, protected, err := fileinfo.BroadAccess(path); err == nil {
 		info.BroadAccess, info.DACLInherited = groups, !protected
 	}
+	for _, n := range []string{"rootfs", "temp"} {
+		if st, err := os.Stat(filepath.Join(filepath.Dir(path), n)); err == nil && st.IsDir() {
+			info.UnregisterSiblings = append(info.UnregisterSiblings, n)
+		}
+	}
 	h, err := fileinfo.OpenShared(path)
 	if err != nil {
 		info.ParseErr = "open: " + err.Error()
