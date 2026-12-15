@@ -58,6 +58,7 @@ func Run(ctx context.Context, o Options) (*env.Env, error) {
 		{"features", collectFeatures},
 		{"services", collectServices},
 		{"runtime", collectRuntime},
+		{"install_log", collectInstallLog},
 		{"distros", collectDistros},
 		{"config", collectConfig},
 		{"defender", collectDefender},
@@ -245,6 +246,17 @@ func collectServices(ctx context.Context, e *env.Env, o Options) error {
 }
 
 // ---------------------------------------------------------------- runtime
+
+// collectInstallLog reads WSL's install logs for bug reports: the system temp
+// folder holds the high-level one, the user's the MSI logs of a failed run.
+func collectInstallLog(ctx context.Context, e *env.Env, o Options) error {
+	root := os.Getenv("SystemRoot")
+	if root == "" {
+		root = `C:\Windows`
+	}
+	e.Runtime.InstallLog = readInstallLog(filepath.Join(root, "Temp"), os.TempDir())
+	return nil
+}
 
 func collectRuntime(ctx context.Context, e *env.Env, o Options) error {
 	// Install location: HKLM Lxss\MSI, falling back to Program Files\WSL.
