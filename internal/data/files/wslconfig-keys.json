@@ -424,6 +424,16 @@
     },
     {
       "section": "experimental",
+      "key": "memoryPageSize",
+      "type": "enum:small,medium",
+      "default": "small",
+      "documented": false,
+      "in_source": true,
+      "min_wsl": "3.1.0",
+      "note": "VM memory backing page size. medium uses 2 MiB pages: possibly faster, but a larger vmmem. small needs Windows 26100+, or 19045.3393+, 20348.1970+ or 22000.2360+; on older builds WSL uses medium instead (and warns if the key is set). large is reserved and rejected."
+    },
+    {
+      "section": "experimental",
       "key": "networkingMode",
       "type": "enum:none,nat,bridged,mirrored,consomme,virtioproxy",
       "documented": false,
