@@ -82,9 +82,16 @@ func TestMirroredKBRegression(t *testing.T) {
 	}
 }
 
+// DefaultNetworkingMode is a DWORD default that .wslconfig overrides, unless
+// AllowNetworkingModeUserSetting=0 (WslCoreConfig.cpp at 3.1.0).
 func TestPolicyOverridesConfig(t *testing.T) {
 	e := netEnv(26100, "[wsl2]\nnetworkingMode=mirrored\n")
-	e.Net.Policy = env.Ok(map[string]string{"DefaultNetworkingMode": "nat"}, "t")
+	e.Net.Policy = env.Ok(map[string]string{"DefaultNetworkingMode": "1"}, "t")
+	if mode, _, fromPolicy := Mode(e); mode != "mirrored" || fromPolicy {
+		t.Fatalf("a default .wslconfig may override: mode=%s policy=%v", mode, fromPolicy)
+	}
+
+	e.Net.Policy.Value["AllowNetworkingModeUserSetting"] = "0"
 	mode, _, fromPolicy := Mode(e)
 	if mode != "nat" || !fromPolicy {
 		t.Fatalf("mode=%s policy=%v", mode, fromPolicy)
@@ -92,6 +99,50 @@ func TestPolicyOverridesConfig(t *testing.T) {
 	r := (Mirrored{}).Run(e)
 	if r.Status != probe.Warn || !strings.Contains(r.Summary, "policy") {
 		t.Fatalf("%s %q", r.Status, r.Summary)
+	}
+}
+
+func TestPolicyDefaultWithoutConfig(t *testing.T) {
+	e := netEnv(26100, "")
+	e.Net.HyperVFirewall = env.Ok(env.FirewallSupport{V1: true, V2: true}, "t")
+	e.Net.Policy = env.Ok(map[string]string{"DefaultNetworkingMode": "3"}, "t")
+	if mode, explicit, fromPolicy := Mode(e); mode != "mirrored" || explicit || !fromPolicy {
+		t.Fatalf("mode=%s explicit=%v policy=%v", mode, explicit, fromPolicy)
+	}
+	if r := (Mirrored{}).Run(e); r.Status != probe.OK || !strings.Contains(r.Detail, "group policy DefaultNetworkingMode") {
+		t.Fatalf("a policy default is not a finding: %s %q", r.Status, r.Detail)
+	}
+
+	for _, bad := range []string{"2", "mirrored"} {
+		e.Net.Policy.Value["DefaultNetworkingMode"] = bad
+		if mode, _, fromPolicy := Mode(e); mode != "nat" || fromPolicy {
+			t.Errorf("%s: WSL ignores it: mode=%s policy=%v", bad, mode, fromPolicy)
+		}
+		if r := (Mirrored{}).Run(e); r.Status != probe.Warn || !strings.Contains(r.Summary, "ignores it") {
+			t.Errorf("%s: %s %q", bad, r.Status, r.Summary)
+		}
+	}
+}
+
+// #147: before 3.1.0 a policy-selected mirrored mode with firewall=false fell
+// back to NAT (microsoft/WSL#42163).
+func TestPolicyMirroredFirewallOff(t *testing.T) {
+	e := netEnv(26100, "[wsl2]\nfirewall=false\n")
+	e.Net.Policy = env.Ok(map[string]string{"DefaultNetworkingMode": "3"}, "t")
+	e.Runtime.Version = env.Ok("3.0.5.0", "t")
+	r := (Mirrored{}).Run(e)
+	if r.Status != probe.Fail || !strings.Contains(r.Summary, "#42163") || !strings.Contains(r.FixHint, "remove firewall=false") {
+		t.Fatalf("3.0.5: %s %q hint %q", r.Status, r.Summary, r.FixHint)
+	}
+	e.Runtime.Version = env.Ok("3.1.0.0", "t")
+	if r := (Mirrored{}).Run(e); r.Status == probe.Fail || !strings.Contains(r.Detail, "firewall=false is ignored") {
+		t.Fatalf("3.1.0: %s %q", r.Status, r.Detail)
+	}
+	// Mirrored chosen in .wslconfig was never affected.
+	e = netEnv(26100, "[wsl2]\nnetworkingMode=mirrored\nfirewall=false\n")
+	e.Runtime.Version = env.Ok("3.0.5.0", "t")
+	if r := (Mirrored{}).Run(e); r.Status == probe.Fail {
+		t.Fatalf("user-selected mirrored: %s %q", r.Status, r.Summary)
 	}
 }
 
