@@ -125,6 +125,36 @@ func TestLintAcceptsConsomme(t *testing.T) {
 	}
 }
 
+// #142: experimental.memoryPageSize is new in WSL 3.1.0. A valid value must
+// never be a warning (the fix would comment it out), an invalid one must be,
+// and before 3.1.0 the key is ignored, which is worth a warning.
+func TestLintMemoryPageSize(t *testing.T) {
+	host := Host{WindowsBuild: 26200, Runtime: wslver.MustParse("3.1.0"), TotalRAM: 32 << 30}
+	for _, v := range []string{"small", "medium", "Medium"} {
+		for _, f := range Lint(Parse("[experimental]\nmemoryPageSize="+v+"\n"), table(t), host) {
+			if f.Severity != Info {
+				t.Errorf("%s: unexpected %s: %+v", v, f.Severity, f)
+			}
+		}
+	}
+	warned := func(cfg string, h Host) bool {
+		for _, f := range Lint(Parse(cfg), table(t), h) {
+			if f.Severity == Warn {
+				return true
+			}
+		}
+		return false
+	}
+	if !warned("[experimental]\nmemoryPageSize=large\n", host) {
+		t.Error("large is rejected by WSL and must be a warning")
+	}
+	old := host
+	old.Runtime = wslver.MustParse("3.0.5")
+	if !warned("[experimental]\nmemoryPageSize=medium\n", old) {
+		t.Error("before 3.1.0 the key is ignored and must be a warning")
+	}
+}
+
 func TestCommentOut(t *testing.T) {
 	cfg := Parse("[wsl2]\nbogus=1\nmemory=4GB\n")
 	fs := Lint(cfg, table(t), Host{})

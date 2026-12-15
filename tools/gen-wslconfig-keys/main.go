@@ -62,9 +62,11 @@ func run(wsl, out string) error {
 	if err != nil {
 		return err
 	}
-	inSource := map[string]bool{}
+	// Keyed by the lowercased id, for matching the table case-insensitively;
+	// the value keeps the source's spelling for keys new to the table.
+	inSource := map[string]string{}
 	for _, m := range reKey.FindAllStringSubmatch(string(src), -1) {
-		inSource[strings.ToLower(m[1])] = true
+		inSource[strings.ToLower(m[1])] = m[1]
 	}
 	if len(inSource) < 20 {
 		return fmt.Errorf("only %d keys found in WslCoreConfig.h; parser out of date", len(inSource))
@@ -83,16 +85,16 @@ func run(wsl, out string) error {
 	seen := map[string]bool{}
 	for i := range t.Keys {
 		id := strings.ToLower(t.Keys[i].Section + "." + t.Keys[i].Key)
-		t.Keys[i].InSource = inSource[id]
+		_, t.Keys[i].InSource = inSource[id]
 		seen[id] = true
 	}
-	for id := range inSource {
+	for id, name := range inSource {
 		if seen[id] {
 			continue
 		}
-		parts := strings.SplitN(id, ".", 2)
+		parts := strings.SplitN(name, ".", 2)
 		t.Keys = append(t.Keys, key{Section: parts[0], Key: parts[1], InSource: true, Note: "new in source; undocumented"})
-		fmt.Fprintf(os.Stderr, "added new key %s\n", id)
+		fmt.Fprintf(os.Stderr, "added new key %s\n", name)
 	}
 	sort.Slice(t.Keys, func(i, j int) bool {
 		if t.Keys[i].Section != t.Keys[j].Section {
