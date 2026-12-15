@@ -30,6 +30,30 @@ func TestUpdatePlanRecords(t *testing.T) {
 	}
 }
 
+// #145: from 3.1.0 a rate-limited wsl --update can raise a UAC prompt, or,
+// with --pre-release, fail with WSL_E_GITHUB_RATE_LIMITED. Older runtimes do
+// neither, so their plans must not say so.
+func TestUpdatePlanRateLimit(t *testing.T) {
+	warns := func(ver string, args ...string) string {
+		e := env.New("t")
+		e.Runtime.Version = env.Ok(ver, "test")
+		p, err := Update{}.Plan(e, fix.Options{Args: args})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(p.Warnings, "\n")
+	}
+	if w := warns("3.1.0.0"); !strings.Contains(w, "UAC") || strings.Contains(w, "WSL_E_GITHUB_RATE_LIMITED") {
+		t.Errorf("3.1.0: %q", w)
+	}
+	if w := warns("3.1.0.0", "--pre-release"); !strings.Contains(w, "WSL_E_GITHUB_RATE_LIMITED") || strings.Contains(w, "UAC") {
+		t.Errorf("3.1.0 --pre-release: %q", w)
+	}
+	if w := warns("3.0.5.0"); strings.Contains(w, "UAC") || strings.Contains(w, "rate-limit") {
+		t.Errorf("3.0.5: %q", w)
+	}
+}
+
 func TestLookup(t *testing.T) {
 	if _, ok := Lookup("UPDATE"); !ok {
 		t.Fatal("case-insensitive lookup")
