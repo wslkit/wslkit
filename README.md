@@ -53,6 +53,7 @@ Windows 10 build 19041 or later, amd64 or arm64.
 | [`limit`](https://wslkit.github.io/wslkit/limit/) | cap the memory, CPUs and swap one distribution may use |
 | [`proxy`](https://wslkit.github.io/wslkit/proxy/) | get a Windows proxy, PAC script included, working inside a distribution |
 | [`guard`](https://wslkit.github.io/wslkit/guard/) | get WSL answering again after the machine has slept |
+| [`log`](https://wslkit.github.io/wslkit/log/) | what WSL itself recorded around a failure: the source line it failed at, the settings it used |
 | [`agent`](https://wslkit.github.io/wslkit/agent/) | a helper inside a distribution, and the Windows daemon it talks to |
 | [`sock`](https://wslkit.github.io/wslkit/sock/) | your Windows SSH and GPG keys, usable from inside WSL |
 

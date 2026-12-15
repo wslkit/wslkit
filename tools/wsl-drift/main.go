@@ -22,6 +22,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/wslkit/wslkit/internal/wsltrace"
 )
 
 func main() {
@@ -70,8 +72,46 @@ func run(w io.Writer, wsl, keysPath, errsPath, committedErrsPath string) error {
 		}
 		d.NewErrors, d.GoneErrors = diffSets(was, now)
 	}
+	// The trace providers log trace enables. A checkout without the file is
+	// older than the providers wslkit knows, so there is nothing to compare.
+	if tel, err := os.ReadFile(filepath.Join(dir, "WslTelemetry.cpp")); err == nil {
+		d.Providers = compareProviders(parseProviders(string(tel)), wsltrace.Providers)
+	}
 	d.render(w, gitHead(wsl))
 	return nil
+}
+
+var reProvider = regexp.MustCompile(`TRACELOGGING_DEFINE_PROVIDER\(\s*\w+\s*,\s*"([^"]+)"\s*,\s*//\s*\{([0-9A-Fa-f-]+)\}`)
+
+// parseProviders reads the TraceLogging providers WslTelemetry.cpp defines:
+// name -> lower-cased GUID, from the comment beside each definition.
+func parseProviders(src string) map[string]string {
+	out := map[string]string{}
+	for _, m := range reProvider.FindAllStringSubmatch(src, -1) {
+		out[m[1]] = strings.ToLower(m[2])
+	}
+	return out
+}
+
+// compareProviders reports WSL providers the source defines that log trace
+// does not enable, and ones it enables under a GUID the source no longer
+// gives. Providers the source does not define (wslclient and wslapi, from
+// the WPR profile) are not compared.
+func compareProviders(src map[string]string, known []wsltrace.Provider) []string {
+	by := map[string]string{}
+	for _, p := range known {
+		by[p.Name] = strings.ToLower(p.GUID)
+	}
+	var out []string
+	for name, guid := range src {
+		if have, ok := by[name]; !ok {
+			out = append(out, fmt.Sprintf("`%s` {%s} is defined in WslTelemetry.cpp and not enabled by log trace", name, guid))
+		} else if have != guid {
+			out = append(out, fmt.Sprintf("`%s`: log trace enables {%s}; WslTelemetry.cpp now gives {%s}", name, have, guid))
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // ---------------------------------------------------------------- source
@@ -287,10 +327,11 @@ type Drift struct {
 	NewKeys, GoneKeys     []string
 	Enums, Defaults       []string
 	NewErrors, GoneErrors []string
+	Providers             []string
 }
 
 func (d Drift) Empty() bool {
-	return len(d.NewKeys)+len(d.GoneKeys)+len(d.Enums)+len(d.Defaults)+len(d.NewErrors)+len(d.GoneErrors) == 0
+	return len(d.NewKeys)+len(d.GoneKeys)+len(d.Enums)+len(d.Defaults)+len(d.NewErrors)+len(d.GoneErrors)+len(d.Providers) == 0
 }
 
 func compare(src Source, table []tableKey) Drift {
@@ -396,6 +437,7 @@ func (d Drift) render(w io.Writer, commit string) {
 	section("Defaults that differ", d.Defaults, false)
 	section("New error names (code_names in errors.json)", d.NewErrors, true)
 	section("Error names WSL no longer has", d.GoneErrors, true)
+	section("Trace providers (internal/wsltrace)", d.Providers, false)
 }
 
 func gitHead(dir string) string {

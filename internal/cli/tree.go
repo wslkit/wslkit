@@ -142,6 +142,13 @@ func CommandTree() []cmdNode {
 			},
 		},
 		{
+			Name: "log",
+			Desc: "What WSL itself recorded, around a failing command",
+			Subs: []cmdNode{
+				{Name: "trace", Desc: "Record WSL's own trace events while a command runs", Flags: []string{"-d", "--all", "--json", "--keep", "--no-redact"}},
+			},
+		},
+		{
 			Name: "proxy",
 			Desc: "Get a Windows proxy configuration working inside a distribution",
 			Subs: []cmdNode{
