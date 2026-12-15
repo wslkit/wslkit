@@ -397,8 +397,16 @@ type VhdInfo struct {
 	// UserReadable says whether the signed-in user, unelevated, may read the
 	// file; nil when it could not be checked. WSL 3.0.5 and later open the
 	// disk as that user and fail to attach it when they cannot.
-	UserReadable *bool  `json:"user_readable,omitempty"`
-	ParseErr     string `json:"parse_err,omitempty"`
+	UserReadable *bool `json:"user_readable,omitempty"`
+	// BroadAccess names the groups covering every signed-in user
+	// (Everyone, Authenticated Users, Users) that the file's access list
+	// lets at its contents. WSL 3.0.2 and later create disks owner-only;
+	// before 3.1.0, wsl --manage --move to another volume left the
+	// destination folder's inherited list (microsoft/WSL#42487).
+	BroadAccess []string `json:"broad_access,omitempty"`
+	// DACLInherited is true when the access list follows the folder's.
+	DACLInherited bool   `json:"dacl_inherited,omitempty"`
+	ParseErr      string `json:"parse_err,omitempty"`
 }
 
 // Well-known owner classifications for VhdInfo.Owner.

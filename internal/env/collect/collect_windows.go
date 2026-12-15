@@ -512,6 +512,9 @@ func inspectVhd(path string) (env.Field[env.VhdInfo], env.Field[ext4.Super]) {
 	if can, err := fileinfo.UserCanRead(path); err == nil {
 		info.UserReadable = &can
 	}
+	if groups, protected, err := fileinfo.BroadAccess(path); err == nil {
+		info.BroadAccess, info.DACLInherited = groups, !protected
+	}
 	h, err := fileinfo.OpenShared(path)
 	if err != nil {
 		info.ParseErr = "open: " + err.Error()

@@ -70,3 +70,17 @@ func TestOwnershipUserReadOpenRefused(t *testing.T) {
 		t.Fatalf("unreadable, open refused, on 3.0.5 -> %s %q", r.Status, r.Summary)
 	}
 }
+
+// #147: a disk every account can read is a warning, whatever its owner.
+func TestOwnershipBroadAccess(t *testing.T) {
+	e := vhdEnv("3.1.0.0", env.OwnerCurrentUser)
+	d := e.Distros.Value[0]
+	v := d.Vhd.Value
+	v.BroadAccess, v.DACLInherited = []string{"Users", "Authenticated Users"}, true
+	d.Vhd = env.Ok(v, "t")
+	e.Distros.Value[0] = d
+	r := (Ownership{}).Run(e)
+	if r.Status != probe.Warn || !strings.Contains(r.Detail, "inherits from its folder") || !strings.Contains(r.FixHint, "/remove:g") {
+		t.Fatalf("%s %q\n%s", r.Status, r.Summary, r.Detail)
+	}
+}

@@ -4,6 +4,7 @@ package wsl
 import (
 	"fmt"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/wslkit/wslkit/internal/data"
 	"github.com/wslkit/wslkit/internal/env"
@@ -289,11 +290,24 @@ func (p Inventory) Run(e *env.Env) probe.Result {
 		r.FixHint = "wsl --list --online    then    wsl --install -d <Name>"
 		return r
 	}
-	var lines, warns []string
+	var lines, warns, fails []string
+	rt, rtKnown := runtimeVersion(e)
 	for _, d := range distros {
 		def := ""
 		if d.IsDefault {
 			def = " (default)"
+		}
+		// microsoft/WSL#42141: a registered name longer than
+		// LX_INIT_DISTRO_NAME_MAX UTF-16 units crashed the service on every
+		// listing before 3.1.0; 3.1.0 skips the distribution with a warning.
+		if n := len(utf16.Encode([]rune(d.Name))); n > distroNameMax {
+			key := `HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss\` + d.GUID
+			if rtKnown && rt.Less(invalidNameSkipped) {
+				fails = append(fails, fmt.Sprintf("the distribution in %s has a %d-character name (the limit is %d): WSL %s's service crashes whenever it lists distributions. Shorten DistributionName there, or update to WSL 3.1.0", key, n, distroNameMax, rt))
+			} else {
+				warns = append(warns, fmt.Sprintf("the distribution in %s has a %d-character name (the limit is %d), so WSL skips it: \"Found invalid distribution registration\". Shorten DistributionName there to use it again", key, n, distroNameMax))
+			}
+			continue
 		}
 		modern := "appx"
 		if d.Modern == 1 {
@@ -308,6 +322,13 @@ func (p Inventory) Run(e *env.Env) probe.Result {
 		case d.Version == 1:
 			warns = append(warns, fmt.Sprintf("%s runs as WSL 1. .wslconfig does not apply to it; convert with: wsl --set-version %s 2", d.Name, d.Name))
 		}
+	}
+	if len(fails) > 0 {
+		r := b.Res(probe.Fail, 0.8, "A distribution's name is too long for WSL's service, which crashes on it")
+		r.Detail = strings.Join(lines, "\n") + "\n\n" + strings.Join(append(fails, warns...), "\n")
+		r.FixHint = "shorten the DistributionName value under the registry key named above, then wsl --shutdown; or wsl --update to 3.1.0"
+		r.Refs = []string{"https://github.com/microsoft/WSL/pull/42141"}
+		return r
 	}
 	if len(warns) > 0 {
 		r := b.Res(probe.Warn, 0.45, fmt.Sprintf("%d distro(s) registered; %d need attention", len(distros), len(warns)))
@@ -341,3 +362,10 @@ func fieldErr[T any](name string, f env.Field[T]) string {
 	}
 	return fmt.Sprintf("%s: %s (%s)", name, f.ErrKind, f.Err)
 }
+
+// distroNameMax is LX_INIT_DISTRO_NAME_MAX (lxinitshared.h), in UTF-16 units.
+const distroNameMax = 256
+
+// invalidNameSkipped is the first runtime that skips a registration with a
+// name over distroNameMax instead of crashing on it (microsoft/WSL#42141).
+var invalidNameSkipped = wslver.MustParse("3.1.0")
